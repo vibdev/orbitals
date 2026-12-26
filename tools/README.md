@@ -1,6 +1,6 @@
 # Orbitals dev tools
 
-Tools for measuring the music, since the assistant working on this can't hear it.
+Tools for recording and measuring the music.
 
 ## Listening rig
 
@@ -22,10 +22,11 @@ Options:
 | flag | meaning |
 | --- | --- |
 | `--name run1` | output folder name |
+| `--garden '#g=…'` | play a saved fragment directly, without appending starter machines |
 | `--seed 7` | which garden (same seed = same machines) |
 | `--seconds 45` | recording length |
-| `--preset "Groove"` | load one of the app's ready-made gardens (Trio, Full band, Ambient, Groove, Music box, Mirrors, Night) |
-| `--band full\|trio` | all six voices, or just the starter kalimba, bass and pad |
+| `--preset "Low Water"` | load a garden by its name in the Seed Garden menu |
+| `--band full\|trio` | all six voices, or just the starter marimba, bass and strings |
 | `--ring 96` | force every machine's ring (sets the mood) |
 | `--bpm 76` | tempo |
 | `--journey` | leave seeds and blooms on (off by default so the key stays put) |
@@ -36,7 +37,7 @@ Options:
 Needs Google Chrome (override the path with `CHROME=...`) and `ffmpeg` on the PATH.
 
 The machines are identical for a given seed. Note timing still varies slightly between runs, because
-echoes and frame timing draw on the same random stream, so compare runs by their statistics, not note by note.
+the animation and audio clocks start at slightly different times, so compare runs by their statistics, not note by note.
 
 Stem loudness is each voice's dry signal; reverb and delay are only in the master.
 
@@ -46,3 +47,22 @@ Stem loudness is each voice's dry signal; reverb and delay are only in the maste
 - `index.html?dev`: every note is pushed to `NOTELOG`.
 - **Mixer** button (bottom bar): per-voice volume by ear. Levels that should stick get baked into `MIX` in the code.
 - `index.html#g=...`: the whole garden (machines, positions, tempo, settings) lives in the address bar; "Copy link" copies it.
+
+## Mapping checks
+
+Run `node mapping.js` from this directory to check mirrored pen coordinates against the ten ring arcs,
+drum placement, motion, bass register, simultaneous mirror timing and unison handling in Chrome. The tests also check 5:7 and 17:18 rhythms, chord changes at complete turns, gear ratios, pinned string tuning, and saved garden links. The checks use silent synth stubs.
+
+For compatibility, the stem names `kalimba`, `bell` and `pad` refer to marimba, glass and strings.
+Pen strikes in `notes.json` include normalized speed, sharpness, reach and arc length under `motion`.
+Pen strikes log the rebound amplitude under `motion.recovery`. Glass also records
+the estimated remaining amplitude of the same pitch under `motion.residual`.
+Drums also log the distance from the centre of the struck zone under `motion.edge`.
+
+## Blind listening
+
+Run `node blind.js path/to/study/index.html 24` from this directory for a study that
+supports `?simple=1` to turn off its experimental rule. Chrome records the same seed
+with and without that flag. FFmpeg applies constant gain to match integrated loudness
+while leaving at least 2 dB of estimated peak headroom. Listen to A.wav and B.wav
+in `out/pairs/<study>/` before opening reveal.json. Each run replaces that pair.

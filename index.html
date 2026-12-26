@@ -14,7 +14,7 @@
   #art { cursor:crosshair; }
   #art.grab { cursor:grab; } #art.grabbing { cursor:grabbing; }
 
-  #bar { position:fixed; left:50%; bottom:14px; z-index:5; transform:translateX(-50%); display:flex; flex-wrap:wrap; justify-content:center;
+  #bar { width:max-content; position:fixed; left:50%; bottom:14px; z-index:5; transform:translateX(-50%); display:flex; flex-wrap:wrap; justify-content:center;
     align-items:center; gap:6px; padding:7px 9px; max-width:calc(100% - 20px);
     background:rgba(18,16,30,.7); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
     border:1px solid rgba(255,255,255,.09); border-radius:22px; box-shadow:0 10px 40px rgba(0,0,0,.45); transition:opacity .3s, transform .3s; }
@@ -41,13 +41,14 @@
   select { display:none; }
   .dd { position:relative; display:inline-block; }
   .dd > button::after { content:'▾'; margin-left:6px; opacity:.7; font-size:12px; }
-  .ddList { display:none; position:absolute; left:0; top:calc(100% + 5px); min-width:100%; z-index:9; padding:4px; border-radius:12px; white-space:nowrap;
+  .ddList { max-height:58vh; overflow-y:auto; display:none; position:absolute; left:0; top:calc(100% + 5px); min-width:100%; z-index:9; padding:4px; border-radius:12px; white-space:nowrap;
     background:rgba(26,23,44,.98); border:1px solid rgba(255,255,255,.14); box-shadow:0 10px 30px rgba(0,0,0,.5); }
   body.paper .ddList { background:#fffaf0; border-color:rgba(0,0,0,.12); box-shadow:0 8px 24px rgba(80,60,30,.2); }
   .dd.up .ddList { top:auto; bottom:calc(100% + 5px); }
   .dd.open .ddList { display:block; }
   .grp:has(.dd.open) { position:relative; z-index:20; opacity:1; }
   .dd.open { z-index:20; }
+  .ddList strong { display:block; padding:10px 10px 4px; font-size:10px; letter-spacing:.14em; text-transform:uppercase; opacity:.65; }
   .ddList div { padding:4px 10px; border-radius:8px; cursor:pointer; }
   .ddList div.sel { background:rgba(139,125,255,.22); }
   .ddList div:hover { background:rgba(139,125,255,.45); }
@@ -121,15 +122,22 @@
       <label class="grp">Gear shape <select id="dVoice" title="The shape of the gears. Each shape is an instrument, and bends the figure its own way"></select></label>
       <label class="grp">Ring <select id="dRing" title="Ring teeth. Each ring size is a key and mode; the most common ring in the garden sets the mood"></select></label>
       <span class="grp">Gears <span class="seg" id="dCount" title="Gears nested inside each other"></span></span>
-      <span class="grp">Mirror <span class="seg" id="dSym" title="Rotated copies of the pen. Each copy sings a harmony: 2 adds a fifth, 3 makes a chord (a bass walks up instead)"></span></span>
-      <label class="grp">Pace <select id="dPace" title="Outward swings (notes) per beat"></select></label>
+      <span class="grp">Mirror <span class="seg" id="dSym" title="Rotated copies of the pen. Each copy plays its own ring sector. Bass copies play an octave higher"></span></span>
+      <label class="grp">Pace <select id="dPace" title="Choose a speed multiplier or fix the number of beats per carrier turn"></select></label>
       <button id="dice" title="Randomise everything, ring and voice included (R)">Roll</button>
     </div>
-    <div class="row" id="gearRow"></div>
+    <div class="row"><div class="row" id="gearRow"></div>
+      <label class="grp">Clock <select id="dWing" title="Opposite wings of a Lorenz attractor trade time. Their combined speed stays constant."><option value="0">Steady</option><option value="-1">Left wing</option><option value="1">Right wing</option></select></label>
+      <span class="grp" id="kitControls">Kit <select id="kit"><option>Petals</option><option>Pocket</option><option>Breaks</option><option>Empty</option><option>Zones</option><option value="">Custom</option></select>
+        <label title="Move alternate spokes later around the circle">Swing <input id="lean" type="range" min="0" max="33"></label></span>
+      <label class="grp">Braid <select id="dThread" title="Each crossing reflects the lower strand’s tuning around the upper one. For marimba, felt keys and glass."><option value="0">Off</option><option value="1">Gold</option><option value="2">Teal</option><option value="3">Pink</option></select></label>
+    </div>
     <div class="row">
       <label class="grp" title="How far the pen sits from the last gear's centre">Pen <input type="range" id="dPen" min="5" max="145" step="1"></label>
       <label class="grp" title="How much the pen breathes in and out">Wobble <input type="range" id="dWob" min="0" max="40" step="1"></label>
+      <label class="grp" title="Starting phase of the wobble. Pick up a machine and add 180° to make a partner that breathes in opposition.">Phase <input id="phase" type="range" min="0" max="359"><b id="phaseDegrees"></b></label>
       <label class="grp" title="Turns the whole figure each beat, so the melody walks to new notes. Zero keeps the loop fixed">Spin <input type="range" id="dSpin" min="-10" max="10" step="1"></label>
+      <label class="grp" title="Opening angle clockwise from the right. Spin changes it as the pen turns.">Start <input type="range" id="bearing" min="0" max="359" step="1"><b id="degrees"></b></label>
       <label class="grp" title="Size on the board. Much bigger than usual for the voice plays an octave down, much smaller an octave up">Size <input type="range" id="dSize" min="8" max="32" step="1"></label>
       <span id="dInfo"></span>
     </div>
@@ -137,7 +145,7 @@
 </div>
 <div id="hud">
   <div id="mood"></div>
-  <div id="chord"></div>
+  <div id="chord" title="The largest machine sets the chord. Its diamond holds the pen angle from the start of this turn."></div>
   <div id="beats"><i></i><i></i><i></i><i></i></div>
   <div id="seeds"></div>
 </div>
@@ -153,6 +161,9 @@
   <button id="gears" class="on" title="G">Gears</button>
   <button id="rain" class="on" title="Vinyl rain">Rain</button>
   <button id="journey" title="Seeds drift in; fill the row and the garden blooms into the next key. Your gears are not touched: each ring size simply means the next mood. Off: no seeds, the key only changes when you change rings">Journey</button>
+  <button id="align" title="Return all gears to their starting angles on one downbeat">Restart</button>
+  <button id="strings" title="Stretch vibrating strings between matching instruments. The longest string plays the tonic.">Resonate</button>
+  <button id="pin" title="Stop drifting and keep distances proportional when resizing">Pin layout</button>
   <button id="wipe" title="C, or right-click empty space">Wipe ink</button>
   <button id="empty" title="Remove every machine">Clear garden</button>
   <select id="gardenSel" title="Ready-made gardens: different bands, moods and tempos"></select>
@@ -195,7 +206,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const mod = (a, n) => ((a % n) + n) % n;
 
 // ---------- settings ----------
-const S = { journey: false, bpm: 76, memory: 75, showGears: true, palette: 'mood', theme: 'neon', sound: true, rain: true, paused: false };
+const S = { resonate: false, aspect: 0, journey: false, bpm: 76, memory: 75, showGears: true, palette: 'mood', theme: 'neon', sound: true, rain: true, paused: false };
 
 const PALETTES = {
   aurora: ['#00ffd0', '#4f7cff', '#c04bff', '#ff4fa3'],
@@ -221,8 +232,7 @@ function colorAt(pal, u) {
 }
 
 // ---------- harmony ----------
-// A mood is a key, a mode and a four-chord loop. Melodic voices play the mode's pentatonic (never a wrong
-// note), harmonic voices play tones of whichever chord is sounding, so every machine agrees with every other.
+// Ring size supplies the scale. The largest machine plays the chord roots.
 const MODES = {
   ionian:     [0, 2, 4, 5, 7, 9, 11],
   dorian:     [0, 2, 3, 5, 7, 9, 10],
@@ -232,12 +242,12 @@ const MODES = {
 };
 const NOTE = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
 const MOODS = [
-  { name: 'Dusk',     key: 50, mode: 'dorian',     prog: [0, 3, 0, 4], pals: ['aurora', 'candy'] },
-  { name: 'Tide',     key: 53, mode: 'lydian',     prog: [0, 1, 5, 4], pals: ['ocean', 'forest'] },
-  { name: 'Lantern',  key: 45, mode: 'aeolian',    prog: [0, 5, 2, 6], pals: ['ember', 'sunset'] },
-  { name: 'Meadow',   key: 48, mode: 'ionian',     prog: [0, 5, 3, 4], pals: ['forest', 'sunset'] },
-  { name: 'Drift',    key: 52, mode: 'mixolydian', prog: [0, 6, 3, 0], pals: ['candy', 'ocean'] },
-  { name: 'Nocturne', key: 49, mode: 'aeolian',    prog: [0, 3, 5, 6], pals: ['aurora', 'ember'] },
+  { name: 'Dusk',     key: 50, mode: 'dorian', pals: ['aurora', 'candy'] },
+  { name: 'Tide',     key: 53, mode: 'lydian', pals: ['ocean', 'forest'] },
+  { name: 'Lantern',  key: 45, mode: 'aeolian', pals: ['ember', 'sunset'] },
+  { name: 'Meadow',   key: 48, mode: 'ionian', pals: ['forest', 'sunset'] },
+  { name: 'Drift',    key: 52, mode: 'mixolydian', pals: ['candy', 'ocean'] },
+  { name: 'Nocturne', key: 49, mode: 'aeolian', pals: ['aurora', 'ember'] },
 ];
 // Each ring size is a mood. The most common ring in the garden decides which one is playing.
 const RINGS = [72, 84, 96, 105, 120, 144];
@@ -245,11 +255,83 @@ MOODS.forEach((m, i) => { m.ring = RINGS[i]; });
 let SHIFT = 0;                // each bloom turns the wheel one step: every ring size now means the next mood
 const moodOfRing = r => MOODS[(Math.max(0, RINGS.indexOf(r)) + SHIFT) % MOODS.length];
 let M = MOODS[0];
-const BEATS_PER_CHORD = 8, SWING = 0.14;
 const degMidi = d => M.key + MODES[M.mode][mod(d, 7)] + 12 * Math.floor(d / 7);
 const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
 const pentDeg = i => (MODES[M.mode][2] === 3 ? [0, 2, 3, 4, 6] : [0, 1, 2, 4, 5])[mod(i, 5)] + 7 * Math.floor(i / 5);
-const chordAt = beat => M.prog[mod(Math.floor(beat / BEATS_PER_CHORD), M.prog.length)];
+// Swallowtail. One midpoint integration step for every 1/128 beat.
+// Integrate the clock offset as part of the trajectory so prediction and ink
+// can query different instants without advancing each other's state.
+const pathL = [{v:[-10,-4,34], a:0}];
+let pathBase = 0;
+function fieldL([x,y,z]) { return [10*(y-x), x*(28-z)-y, x*y-z*8/3]; }
+function sampleL(i) {
+  if (i < pathBase) {
+    pathBase = 0;
+    pathL.splice(0, pathL.length, {v:[-10,-4,34], a:0});
+  }
+  while(pathBase + pathL.length<=i) {
+    const {v,a}=pathL.at(-1), k=fieldL(v);
+    const mid=v.map((n,j)=>n+.0015*k[j]), d=fieldL(mid);
+    pathL.push({v:v.map((n,j)=>n+.003*d[j]), a:a+Math.tanh(mid[0]/6)/128});
+  }
+  while (i - pathBase > 8192) { pathL.splice(0, 4096); pathBase += 4096; }
+  return pathL[i-pathBase];
+}
+function warpL(e,b) {
+  if (!e.wing) return b;
+  const u=Math.max(0,b)*128, i=Math.floor(u), f=u-i;
+  return b+e.wing*.80*((1-f)*sampleL(i).a+f*sampleL(i+1).a);
+}
+function aheadL(e,b) { return (warpL(e,b)-warpL(e,beatPos))*e.rate; }
+function strikeL(e,off) {
+  if(!e.wing) return beatPos+off/e.rate;
+  const goal=warpL(e,beatPos)+off/e.rate;
+  // The clock derivative is bounded below by 0.2, even on a slow turn.
+  const span=Math.abs(off/e.rate)*5;
+  let lo=Math.max(0,beatPos-span), hi=beatPos+span;
+  for(let j=0;j<23;j++) {
+    const m=(lo+hi)/2;
+    if(warpL(e,m)<goal) lo=m; else hi=m;
+  }
+  return (lo+hi)/2;
+}
+function drawL(paper) {
+  if(!S.showGears || !ENG.some(e=>e.wing&&!e.dying)) return;
+  const n=Math.floor(128*beatPos), c=octx;
+  c.save(); c.translate(W*.5,H*.275); c.scale(MIN/240,MIN/240);
+  c.lineWidth=.29; c.strokeStyle=paper?'#423a65':'#bfdfff';
+  let x,y,z;
+  for(let j=7;j>=0;j--){
+    c.beginPath(); c.globalAlpha=.75-j*.09;
+    for(let k=Math.max(0,n-(j+1)*256); k<=n-j*256; k+=2){
+      [x,y,z]=sampleL(k).v;
+      c.lineTo(x,26-z);
+    }
+    c.stroke();
+  }
+  c.globalAlpha=1;
+  c.fillStyle=paper?'#301245':'#fff';
+  c.beginPath(); c.arc(x,26-z,.84,0,TAU); c.fill();
+  c.restore();
+}
+// A Poincaré section: read the pen each time the first carrier returns to
+// its starting bearing. Predict the same crossing for scheduled notes and for the HUD.
+function conductor() {
+  return ENG.reduce((a, b) => !b.dying && (!a || b.sizeF > a.sizeF) ? b : a, null);
+}
+function chordSample(e, beat) {
+  const turn = Math.floor((e.t + aheadL(e, beat)) / TAU + 1e-8);
+  const t = turn * TAU;
+  const pen = clamp(e.p0 + e.pAmp * Math.sin(e.phase0 + t * e.penRate), 0, 1.7);
+  const [x, y] = e.penAt(t, pen, e.rot0 + t * e.rotRate);
+  const angle = Math.atan2(y, x);
+  const degree = pentDeg(mod(Math.round(angle * 5 / TAU), 5));
+  return { degree, angle, turn };
+}
+function chordAt(beat) {
+  const e = conductor();
+  return e ? chordSample(e, beat).degree : 0;
+}
 const fold = (n, lo, span = 12) => { while (n < lo) n += 12; while (n >= lo + span) n -= 12; return n; };
 function chordName(r) {
   const m = MODES[M.mode], iv = k => mod(m[mod(r + k, 7)] - m[mod(r, 7)], 12);
@@ -271,27 +353,21 @@ function tick() {
   if (d > 0.2 || d < 0) { d = clamp(d, 0, 0.05); beatPos += d; rebase(); } else beatPos += d;   // tab was asleep: don't leap
   dBeat = d;
 }
-const slotBeat = k => k / 4 + (k & 1 ? SWING / 4 : 0);        // k counts 16ths; odd ones swing late
+// Only Journey's seed chimes use subdivisions. Pen strikes run on the curve's own time.
+const slotBeat = k => k / 4;
 const audible = () => clockSrc === 1 && S.sound && !document.hidden;
 const when = beat => Math.max(T0 + beat * spb(), AC.currentTime + 0.005);
 const vq = [];                                                // visuals that must land with their note
 const at = (beat, fn) => vq.push({ due: performance.now() + (beat - beatPos) * spb() * 1000, fn });
-const slotUse = new Map();
-function claimSlot(k, voice) {                                // keep any one instant from getting crowded
-  if (voice === 'drums') return true;
-  const c = slotUse.get(k) || 0;
-  if (c >= 3) return false;
-  slotUse.set(k, c + 1);
-  if (slotUse.size > 96) for (const key of slotUse.keys()) if (key < beatPos * 4 - 4) slotUse.delete(key);
-  return true;
-}
-
 // ---------- audio ----------
 let master, bus, revIn, revOut, dlyIn, delayNode, rainGain, NOISE, DRIVE;
-const RAIN = 0.125;                // a bed under the music, well below the hats
+const RAIN = 0.055;                // a bed under the music, well below the hats
 const STRIP = {}, DRY = {};       // STRIP: each voice's input (its volume lives here); DRY: its dry output, tapped for stem recordings
 // [dry, reverb send, delay send] per voice. LEVEL is the mixer panel's multiplier on top (1 = as designed).
-const MIX = { kalimba: [1.3, 0.4, 0.32], bell: [1.15, 0.65, 0.38], keys: [1.15, 0.4, 0.22], bass: [0.85, 0.04, 0], pad: [1.1, 0.65, 0.1], drums: [0.9, 0.16, 0.04], fx: [0.9, 0.75, 0.45] };
+const MIX = {
+  kalimba: [0.88, 0.24, 0.075], bell: [1.43, 0.45, 0.12], keys: [1.54, 0.38, 0.085],
+  bass: [0.69, 0, 0], pad: [0.96, 0.36, 0], drums: [1.24, 0.12, 0], fx: [0.8, 0.55, 0.23]
+};
 const LEVEL = { kalimba: 1, bell: 1, keys: 1, bass: 1, pad: 1, drums: 1, fx: 1, reverb: 1 };
 function setLevel(k, v) {
   LEVEL[k] = v;
@@ -304,17 +380,24 @@ function initAudio() {
   AC = new Ctor();
   const sr = AC.sampleRate;
   master = AC.createGain(); master.gain.value = S.sound ? 1.1 : 0; master.connect(AC.destination);
-  const comp = AC.createDynamicsCompressor(); comp.threshold.value = -18; comp.ratio.value = 3; comp.attack.value = 0.03; comp.release.value = 0.2; comp.connect(master);   // slow attack: drum hits punch through
+  const comp = AC.createDynamicsCompressor(); comp.threshold.value = -15; comp.knee.value = 12; comp.ratio.value = 4; comp.attack.value = 0.009; comp.release.value = 0.2;
+  // Round only the loudest peaks when several pens strike together.
+  const safety = AC.createWaveShaper();
+  safety.curve = Float32Array.from({ length: 4097 }, (_, i) => {
+    const x = i / 2048 - 1;
+    return Math.abs(x) < 0.56 ? x : Math.sign(x) * (0.56 + 0.24 * Math.tanh((Math.abs(x) - 0.56) / 0.24));
+  });
+  comp.connect(safety); safety.connect(master);
   const tone = AC.createBiquadFilter(); tone.type = 'lowpass'; tone.frequency.value = 8500; tone.connect(comp);   // tape warmth
   bus = AC.createGain(); bus.gain.value = 0.8; bus.connect(tone);
 
   // reverb: a generated hall
-  const len = sr * 3.4 | 0, ir = AC.createBuffer(2, len, sr);
+  const len = sr * 2.4 | 0, ir = AC.createBuffer(2, len, sr);
   for (let ch = 0; ch < 2; ch++) {
     const d = ir.getChannelData(ch);
     for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6);
   }
-  revIn = AC.createGain();
+  revIn = AC.createBiquadFilter(); revIn.type = 'highpass'; revIn.frequency.value = 250;
   const conv = AC.createConvolver(); conv.buffer = ir;
   const rg = revOut = AC.createGain(); rg.gain.value = 0.5 * LEVEL.reverb;
   revIn.connect(conv); conv.connect(rg); rg.connect(tone);
@@ -322,7 +405,7 @@ function initAudio() {
   // delay: dotted eighth, locked to tempo
   dlyIn = AC.createGain();
   delayNode = AC.createDelay(2); delayNode.delayTime.value = spb() * 0.75;
-  const fb = AC.createGain(); fb.gain.value = 0.36;
+  const fb = AC.createGain(); fb.gain.value = 0.24;
   const dlp = AC.createBiquadFilter(); dlp.type = 'lowpass'; dlp.frequency.value = 2200;
   const d2r = AC.createGain(); d2r.gain.value = 0.3;
   dlyIn.connect(delayNode); delayNode.connect(dlp); dlp.connect(fb); fb.connect(delayNode); dlp.connect(tone); dlp.connect(d2r); d2r.connect(revIn);
@@ -371,105 +454,250 @@ function osc(type, f, t, end, dest, amp = 1) {
   if (amp !== 1) { const g = AC.createGain(); g.gain.value = amp; o.connect(g); g.connect(dest); } else o.connect(dest);
   o.start(t); o.stop(end); return o;
 }
-function fm(t, f, ratio, index, idxDecay, end, dest) {        // sine carrier with a decaying sine modulator
-  const c = osc('sine', f, t, end, dest);
-  const mg = AC.createGain();
-  mg.gain.setValueAtTime(Math.max(index, 1), t); mg.gain.exponentialRampToValueAtTime(1, t + idxDecay);
-  mg.connect(c.frequency);
-  osc('sine', f * ratio, t, end, mg);
+// Each vibration mode rings down by 60 dB in its own time, even on a soft strike.
+function ringMode(out, t, hz, level, attack, decay) {
+  if (hz > Math.min(8500, AC.sampleRate * 0.45) || level <= 0) return;
+  const g = AC.createGain(), end = t + attack + decay;
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(level, t + attack);
+  g.gain.exponentialRampToValueAtTime(level * 0.001, end);
+  g.connect(out);
+  osc('sine', hz, t, end, g);
+}
+// The angular speed of each gear relative to its carrier is the tooth ratio.
+// Project the arm onto the carrier to distinguish aligned and opposed strikes.
+function gearModes(G, pen, t) {
+  const modes = [];
+  for (let i = 1; i <= G.n; i++) {
+    const relative = G.coef[i] - G.coef[i - 1] - 1;
+    const arm = i === G.n ? pen * G.radii[i] : G.dist[i + 1];
+    modes.push({ ratio: Math.abs(relative), weight: arm / G.radii[0], alignment: Math.cos(relative * t) });
+  }
+  return modes;
+}
+function exciteGears(out, t, f, level, modes) {
+  if (!modes) return;
+  for (const { ratio, weight, alignment } of modes) {
+    const gain = Math.sqrt(weight) * (0.68 + 0.32 * alignment);
+    // Nonintegral modes ring briefly so the pitched body carries the tail.
+    const detuning = Math.abs(ratio - Math.round(ratio));
+    ringMode(out, t, f * ratio, level * gain, 0.003, 0.56 / (1 + 6 * detuning));
+  }
+}
+// The brief, unpitched sound of the mallet or hammer touching the instrument.
+function contactNoise(out, t, hz, q, level, decay) {
+  const band = AC.createBiquadFilter();
+  band.type = 'bandpass'; band.frequency.value = hz; band.Q.value = q;
+  band.connect(envGain(t, 0.002, level, decay, out));
+  noiseHit(t, decay + 0.005, band);
+}
+// Damped modes of a struck body. A drum skin starts taut and relaxes after impact.
+function drumMode(t, out, hz, amp, decay, start = hz, settle = 0.01) {
+  const o = osc('sine', start, t, t + decay + 0.003, envGain(t, 0.0015, amp, decay, out));
+  if (start !== hz) o.frequency.setTargetAtTime(hz, t, settle);
+}
+function drumBrush(t, out, hz, q, amp, attack, decay) {
+  const f = AC.createBiquadFilter();
+  f.type = 'bandpass'; f.frequency.value = hz; f.Q.value = q;
+  f.connect(envGain(t, attack, amp, decay, out));
+  noiseHit(t, attack + decay, f);
 }
 function noiseHit(t, dur, dest) {
   const s = AC.createBufferSource(); s.buffer = NOISE; s.loop = true; s.connect(dest);
   s.start(t, Math.random() * 1.5); s.stop(t + dur);
 }
+// A soft bowed string: uneven harmonics stand out through the body of the instrument.
+let bowWave;
+function bowedString(f, cents, dest) {
+  if (!bowWave) {
+    const modes = Float32Array.of(0, 1, 0.44, 0.23, 0.09, 0.16, 0.07, 0.04, 0.06, 0.03);
+    bowWave = AC.createPeriodicWave(new Float32Array(modes.length), modes);
+  }
+  const o = AC.createOscillator();
+  o.setPeriodicWave(bowWave); o.frequency.value = f; o.detune.value = cents;
+  o.connect(dest);
+  return o;
+}
+const glassDecay = (arc = .5) => 2.5 + 1.8 * arc;
 const SYN = {
-  kalimba(t, f, v, pan) {
-    const out = chan('kalimba', pan), g = envGain(t, 0.006, 0.17 * v, 1.5, out), e = t + 1.6;
-    osc('triangle', f, t, e, g); osc('sine', f * 2, t, e, g, 0.3);
-    osc('sine', f * 5.4, t, t + 0.1, envGain(t, 0.002, 0.05 * v, 0.07, out));   // the tine's click
+  kalimba(t, f, v, pan, { modes, recovery = 1, speed = 0.5, sharpness = 0.5, reach = 0.7, arc = 0.5 } = {}) {
+    // Undercut wooden bar. Its tuned fourth harmonic fades into the air column below it.
+    const out = chan('kalimba', pan), hardness = recovery * 0.5 * (sharpness + speed);
+    const body = 0.19 * v * clamp(Math.sqrt(460 / f), 0.58, 1.1);
+    const decay = (0.82 + arc * 0.7) * clamp(Math.sqrt(440 / f), 0.68, 1.35);
+    ringMode(out, t, f, body, 0.009 - hardness * 0.006, decay);
+    // For an ellipse the minor/major axis ratio is |1 - pen| / (1 + pen).
+    // As the minor axis tightens, crossfade between neighbouring resonances.
+    if (modes?.length === 1 && modes[0].ratio === 2) {
+      const pen = modes[0].weight * 2;
+      const aspect = Math.abs(1 - pen) / (1 + pen);
+      const mode = 2 / Math.max(0.25, aspect), lower = Math.floor(mode);
+      const blend = (mode - lower) * Math.PI / 2;
+      const resonance = body * (0.28 + 0.16 * hardness), sustain = 0.27 + 1.05 * aspect;
+      ringMode(out, t, lower * f, resonance * Math.cos(blend), 0.004, sustain);
+      ringMode(out, t, (lower + 1) * f, resonance * Math.sin(blend), 0.004, sustain);
+    } else exciteGears(out, t, f, body * 0.65, modes);
+    ringMode(out, t, 3.98 * f, body * (0.08 + 0.14 * hardness), 0.002, 0.19 + 0.2 * reach);
+    ringMode(out, t, 9.7 * f, body * hardness * 0.15, 0.001, 0.09);
+    contactNoise(out, t, 520 + 1100 * hardness, 1.4, body * 1.9 * recovery, 0.135);
   },
-  bell(t, f, v, pan, strip = 'bell') {
-    const out = chan(strip, pan), g = envGain(t, 0.004, 0.1 * v, 3.0, out), e = t + 3.1;
-    fm(t, f, 3.5, f * 1.4 * v, 1.2, e, g);
-    osc('sine', f * 2.001, t, e, g, 0.2);
+  bell(t, f, v, pan, strip = 'bell', { modes, recovery = 1, speed = 0.5, sharpness = 0.5, reach = 0.7, arc = 0.5 } = {}) {
+    // A slightly asymmetric glass rim splits its fundamental into two beating modes.
+    const out = chan(strip, pan), level = 0.11 * v * clamp(Math.sqrt(780 / f), 0.57, 1.1);
+    const decay = glassDecay(arc), attack = 0.012 - 0.008 * sharpness + .022 * (1 - recovery);
+    ringMode(out, t, f, level * 0.77, attack, decay);
+    ringMode(out, t, f + 1.25 + f * 0.001, level * 0.38, attack, decay * 0.84);
+    exciteGears(out, t, f, level * 0.48, modes);
+    ringMode(out, t, 2.68 * f, level * recovery * (0.11 + 0.19 * speed), 0.003, 0.67 + reach * 0.48);
+    ringMode(out, t, 5.12 * f, level * recovery * sharpness * 0.12, 0.002, 0.31);
   },
-  keys(t, f, v, pan) {
-    const out = chan('keys', pan), g = envGain(t, 0.008, 0.15 * v, 2.0, out), e = t + 2.1;
-    fm(t, f, 1, f * 0.9 * v, 0.45, e, g);
-    osc('sine', f * 2, t, e, g, 0.12);
+  keys(t, f, v, pan, { modes, recovery = 1, speed = 0.5, sharpness = 0.5, reach = 0.7, arc = 0.5 } = {}) {
+    // Felt hammer, sustained tine and a short bright pickup response on hard blows.
+    const out = chan('keys', pan), level = 0.126 * v;
+    const attack = 0.018 - recovery * sharpness * 0.012, decay = 2 + arc * 1.45;
+    contactNoise(out, t, 360 + 440 * sharpness, 0.8, level * 2.25 * recovery, 0.19);
+    exciteGears(out, t, f, level * 0.5, modes);
+    // A slightly mistuned second tine leaves a soft beating tail.
+    ringMode(out, t, f, level * 0.77, attack, decay);
+    ringMode(out, t, f * 1.0023, level * 0.38, attack * 1.4, decay * 1.18);
+    ringMode(out, t, f * 4.015, level * (0.07 + 0.12 * sharpness), 0.004, 0.52);
+    ringMode(out, t, f * 2.001, level * (0.31 + 0.24 * reach), attack, decay * 0.58);
+    ringMode(out, t, f * 3.004, level * (0.12 + 0.28 * speed), 0.006, 0.76);
+    ringMode(out, t, f * 6.26, level * 0.27 * speed * speed, 0.003, 0.38);
   },
-  bass(t, f, v, pan) {
-    const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 700; lp.connect(chan('bass', pan * 0.3));
-    const g = envGain(t, 0.015, 0.32 * v, 1.0, lp), e = t + 1.1;
-    osc('sine', f, t, e, g); osc('triangle', f, t, e, g, 0.5);
-    osc('sawtooth', f, t, e, g, 0.16); osc('sine', f * 2, t, e, g, 0.22);     // overtones, so the line is still heard on speakers with no low end
+  bass(t, f, v, pan, period = 0.6, strings, copy, motion = {}) {
+    const { speed = 0.5, sharpness = 0.5, reach = 0.5, arc = 0.5 } = motion;
+    const out = AC.createGain();
+    out.connect(chan('bass', pan * 0.15));
+    // A fresh pluck damps the previous vibration of this string, never a mirror partner.
+    if (strings) {
+      const previous = strings.get(copy);
+      if (previous) previous.gain.setTargetAtTime(0, t, .026);
+      strings.set(copy, out);
+    }
+    exciteGears(out, t, f, v * 0.12, motion.modes);
+    const length = clamp(period * (0.63 + arc * 0.55), 0.21, 1.2);
+    // The string goes slightly sharp under the finger. Stiffness stretches the upper
+    // modes, which lose their energy much sooner than the low string vibration.
+    const bite = (0.55 + 0.45 * speed + 0.42 * reach) * (motion.recovery ?? 1);
+    const attack = 0.013 - 0.01 * sharpness;
+    // On the largest bars, carry the lowest octave on its audible upper partials.
+    const low = clamp((40 - f) / 16, 0, 1);
+    const partials = [0.39 - 0.18 * low, 0.19 + 0.12 * low, 0.105 + 0.05 * low, 0.048, -0.027, -0.043, -0.026, 0.018];
+    partials.forEach((amp, i) => {
+      const n = i + 1, freq = n * f * Math.sqrt(1 + 0.00016 * (n * n - 1));
+      const peak = Math.abs(amp) * v * (i ? bite : 1);
+      const decay = length / (1 + 0.22 * i * i);
+      const g = AC.createGain(), end = t + length + 0.12;
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(peak, t + attack);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.00001, peak * Math.exp(-1.55 * length / decay)), t + length);
+      g.gain.linearRampToValueAtTime(0, end);
+      g.connect(out);
+      const o = osc('sine', freq, t, end, g, Math.sign(amp));
+      o.detune.setValueAtTime(15 + 26 * speed, t);
+      o.detune.setTargetAtTime(0, t, 0.025);
+    });
+    // Finger release excites the hollow body and a short scrape against the string.
+    for (const [hz, q, level, dur] of [[112, 8, 0.85, 0.2], [295, 5, 0.54, 0.15], [1250, 1, 0.38, 0.09]]) {
+      const body = AC.createBiquadFilter();
+      body.type = 'bandpass'; body.frequency.value = hz; body.Q.value = q;
+      body.connect(envGain(t, 0.003, level * v * bite, dur, out));
+      noiseHit(t, dur, body);
+    }
   },
-  pad(t, f, v, pan) {                                         // a slow glow on top of the pad machine's drone
-    const g = AC.createGain(), e = t + 3.5;
-    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.07 * v, t + 0.4); g.gain.exponentialRampToValueAtTime(0.0001, t + 3.4);
-    g.connect(chan('pad', pan));
-    osc('sine', f, t, e, g); osc('triangle', f * 1.004, t, e, g, 0.5); osc('sine', f * 2, t, e, g, 0.15);
+  pad(t, f, v, pan, motion = {}) {
+    const { speed = 0.5, sharpness = 0.5, reach = 0.5, arc = 0.5 } = motion;
+    const g = AC.createGain(), swell = 0.42 - 0.27 * sharpness * (motion.recovery ?? 1), end = t + 1.7 + 2.3 * arc;
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(0.078 * v, t + swell);
+    g.gain.exponentialRampToValueAtTime(0.0001, end);
+    const out = chan('pad', pan);
+    g.connect(out);
+    exciteGears(out, t, f, v * 0.026, motion.modes);
+    const lp = AC.createBiquadFilter();
+    lp.frequency.value = f * (1.6 + 2.8 * reach); lp.Q.value = 0;
+    lp.connect(g);
+    for (const cents of [-4, 4]) {
+      const o = bowedString(f, cents, lp);
+      o.start(t); o.stop(end);
+    }
+    const bow = AC.createBiquadFilter();
+    bow.type = 'bandpass'; bow.frequency.value = 2100; bow.Q.value = 0.9;
+    bow.connect(envGain(t, swell, 0.16 * speed, 1.3, g));
+    noiseHit(t, swell + 1.3, bow);
   },
-  kick(t, v, pan) {
-    const out = chan('drums', 0);
-    // body: a sine that drops fast from 150 Hz to a 48 Hz thump, driven into soft saturation so it has
-    // overtones (and so still sounds like a bass drum on laptop and phone speakers)
-    const sh = AC.createWaveShaper(); sh.curve = DRIVE;
-    const lvl = AC.createGain(); lvl.gain.value = 0.62; sh.connect(lvl); lvl.connect(out);
-    const o = osc('sine', 150, t, t + 0.5, envGain(t, 0.002, 0.95 * v, 0.44, sh));
-    o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(54, t + 0.07); o.frequency.exponentialRampToValueAtTime(46, t + 0.4);
-    // beater: a short knock in the low mids and a dull click
-    const k = osc('triangle', 330, t, t + 0.12, envGain(t, 0.001, 0.4 * v, 0.07, out));
-    k.frequency.setValueAtTime(330, t); k.frequency.exponentialRampToValueAtTime(130, t + 0.05);
-    const f = AC.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 3200;
-    f.connect(envGain(t, 0.001, 0.3 * v, 0.018, out)); noiseHit(t, 0.04, f);
+  kick(t, v, pan, { edge = 0, speed = 0.5, sharpness = 0.5, arc = 0.5 } = {}) {
+    // A yielding head, a much shorter shell resonance and the felt beater.
+    const out = chan('drums', pan * 0.08), sh = AC.createWaveShaper(), level = AC.createGain();
+    sh.curve = DRIVE; level.gain.value = 0.46;
+    sh.connect(level); level.connect(out);
+    drumMode(t, sh, 47 + 5 * edge, 0.76 * v, 0.5 + 0.26 * arc, 110 + 48 * speed, 0.016);
+    drumMode(t, out, 108, (0.14 + 0.1 * edge) * v, 0.23, 145, 0.012);
+    drumMode(t, out, 214, 0.095 * v, 0.098);
+    drumBrush(t, out, 720 + 1400 * sharpness, 0.85, 0.31 * v, 0.001, 0.056);
   },
-  snare(t, v, pan) {                                          // a soft, dusty backbeat
-    const out = chan('drums', pan * 0.3);
-    const f = AC.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 2100; f.Q.value = 0.6;
-    f.connect(envGain(t, 0.002, 0.34 * v, 0.17, out)); noiseHit(t, 0.22, f);
-    const o = osc('triangle', 215, t, t + 0.14, envGain(t, 0.002, 0.3 * v, 0.1, out));
-    o.frequency.setValueAtTime(215, t); o.frequency.exponentialRampToValueAtTime(165, t + 0.08);
+  snare(t, v, pan, { edge = 0, speed = 0.5, sharpness = 0.5, arc = 0.5 } = {}) {
+    const out = chan('drums', pan * 0.45);
+    drumMode(t, out, 170 + 22 * edge, (0.25 - 0.12 * edge) * v, 0.25, 211 + 38 * speed, 0.014);
+    drumMode(t, out, 286, 0.125 * v, 0.15);
+    drumMode(t, out, 398, 0.066 * v, 0.12);
+    // A brush catches the skin, then fans out across the wires.
+    drumBrush(t, out, 1450, 1.3, 0.26 * v, 0.002, 0.104);
+    drumBrush(t + 0.002, out, 2100 + 950 * sharpness + 820 * edge, 0.86, 0.23 * v, 0.006 + 0.018 * edge, 0.29 + 0.27 * arc);
   },
-  hat(t, v, pan) {
-    const f = AC.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 7000;
-    f.connect(envGain(t, 0.002, 0.1 * v, 0.05, chan('drums', pan))); noiseHit(t, 0.08, f);
+  hat(t, v, pan, { sharpness = 0.5, arc = 0.5, height = 0 } = {}) {
+    const out = chan('drums', pan);
+    // Short inharmonic metal resonances underneath the contact noise.
+    if (height) {
+      const tail = height === 2 ? .14 + .48 * arc : .055 + .13 * arc;
+      drumBrush(t, out, 6500 + 1400 * sharpness, 1.25, .16*v, .001, tail);
+      drumBrush(t, out, 9250, 1.8, .10*v, .002, tail*.81);
+      for (const f of [4172,5373,6837,8441]) drumMode(t,out,f,.012*v,tail*.68);
+      return;
+    }
+    drumBrush(t, out, 5300 + 1800 * sharpness, 0.85, 0.19 * v, 0.001, 0.106 + 0.07 * arc);
+    drumMode(t, out, 4187, 0.021 * v, 0.087);
+    drumMode(t, out, 5736, 0.016 * v, 0.132);
   },
-  shaker(t, v, pan) {
-    const f = AC.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 5200; f.Q.value = 1.2;
-    f.connect(envGain(t, 0.03, 0.1 * v, 0.09, chan('drums', pan))); noiseHit(t, 0.15, f);
+  shaker(t, v, pan, { speed = 0.5, reach = 0.5 } = {}) {
+    const out = chan('drums', pan), spread = 0.018 - 0.011 * speed;
+    // The grains arrive in a loose cluster that tightens on faster swings.
+    for (let i = 0; i < 4; i++) {
+      drumBrush(t + i * spread, out, 3100 + i * 720 + 550 * reach, 1.7, [0.09, 0.14, 0.13, 0.08][i] * v, 0.005, 0.078);
+    }
   },
-  rim(t, v, pan) {
-    const out = chan('drums', pan * 0.5);
-    const f = AC.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1800; f.Q.value = 3;
-    f.connect(envGain(t, 0.002, 0.24 * v, 0.1, out)); noiseHit(t, 0.14, f);
-    osc('triangle', 430, t, t + 0.06, envGain(t, 0.002, 0.1 * v, 0.04, out));
+  rim(t, v, pan, { reach = 0.5, sharpness = 0.5 } = {}) {
+    const out = chan('drums', pan * 0.7), f = 438 + 75 * reach;
+    drumMode(t, out, f, 0.108 * v, 0.134);
+    drumMode(t, out, f * 2.71, 0.067 * v, 0.076);
+    drumMode(t, out, f * 4.23, 0.038 * v, 0.052);
+    drumBrush(t, out, 1250 + 1250 * sharpness, 2, 0.2 * v, 0.001, 0.053);
   },
 };
 if (DEV) for (const k of Object.keys(SYN)) {
   const f = SYN[k], pitched = ['kalimba', 'bell', 'keys', 'bass', 'pad'].includes(k);
   SYN[k] = (t, a, b, ...r) => {
-    NOTELOG.push({ t: +t.toFixed(4), beat: +((t - T0) / spb()).toFixed(3), voice: r[1] === 'fx' ? 'fx' : pitched ? k : 'drums', sound: k,
+    const motion = r[r.length - 1];
+    NOTELOG.push({ motion: motion?.speed == null ? undefined : motion, t: +t.toFixed(4), beat: +((t - T0) / spb()).toFixed(3), voice: r[1] === 'fx' ? 'fx' : pitched ? k : 'drums', sound: k,
       midi: pitched ? Math.round(69 + 12 * Math.log2(a / 440)) : null, vel: +(pitched ? b : a).toFixed(3), mood: M.name, key: M.key, mode: M.mode });
     return f(t, a, b, ...r);
   };
 }
-const play = (voice, midi, t, vel, pan) => SYN[voice](t, mtof(midi), vel, pan);
-// the note a scale-step interval above (4 = a fifth, 2 = a third), staying inside the mood's mode
-function harmony(midi, steps) {
-  const m = MODES[M.mode], i = m.indexOf(mod(midi - M.key, 12));
-  return i < 0 ? midi + 7 : midi + mod(m[(i + steps) % 7] - m[i], 12);
+function play(voice, midi, t, vel, pan, motion) {
+  if (voice === 'bell') SYN.bell(t, mtof(midi), vel, pan, 'bell', motion);
+  else SYN[voice](t, mtof(midi), vel, pan, motion);
 }
-
 // ---------- voices ----------
-// hpb = outer swings per beat the gears are tuned to; grid/gap are in 16ths.
+// Return times in seconds for the moving parts, independent of tempo.
+// Inward strikes are a property of the instrument, independent of rebound.
 const VOICES = {
-  kalimba: { name: 'kalimba', hpb: [0.75, 1, 1.5],  size: [0.15, 0.20], grid: 2, gap: 2, inner: { grid: 2, gap: 4 } },
-  bass:    { name: 'bass',    hpb: [0.5, 0.75, 1], size: [0.24, 0.29], grid: 2, gap: 2 },
-  pad:     { name: 'pad',     hpb: [0.25, 0.5],    size: [0.25, 0.30], grid: 4, gap: 4 },
-  bell:    { name: 'bells',   hpb: [0.5, 0.75, 1], size: [0.11, 0.15], grid: 2, gap: 2 },
-  keys:    { name: 'keys',    hpb: [0.5, 0.75, 1], size: [0.17, 0.22], grid: 2, gap: 2, inner: { grid: 4, gap: 8 } },
-  drums:   { name: 'drums',   hpb: [2],            size: [0.15, 0.19], grid: 2, gap: 2 },
+  kalimba: { name: 'marimba', paces: [0.75, 1, 1.5],  size: [0.15, 0.20], rebound: .12, inward: true },
+  bass:    { name: 'bass',    paces: [0.5, 0.75, 1], size: [0.24, 0.29], rebound: .21 },
+  pad:     { name: 'strings',     paces: [0.25, 0.5],    size: [0.25, 0.30], rebound: .32 },
+  bell:    { name: 'glass',   paces: [0.5, 0.75, 1], size: [0.11, 0.15], rebound: .16 },
+  keys:    { name: 'keys',    paces: [0.5, 0.75, 1], size: [0.17, 0.22], rebound: .19, inward: true },
+  drums:   { name: 'drums',   paces: [2],            size: [0.15, 0.19], rebound: .065 },
 };
 // A voice is a gear shape: each instrument is a differently shaped gear, which bends the figure itself.
 // Gear outlines: radius as a function of angle round the gear, averaging about 1. A non-round gear's centre
@@ -485,9 +713,24 @@ const SHAPES = {
   drums:   { name: 'star',     icon: '★', f: a => 1 + 0.2 * Math.cos(5 * a) },
 };
 const shapeOf = v => SHAPES[v].f;
-// Kick patterns, as 16th positions in the bar. A drum machine's first gear picks one (teeth mod 4); snare is always on 2 and 4.
-const KICKS = [[0, 10], [0, 6, 10], [0, 8], [0, 10, 14]];
-let bbSlot = -1e9;            // last slot the kit's backbone was written for (shared, so two drum machines don't double it)
+// Canvas y increases downwards. The ten visible arcs are also the drum zones.
+const DRUMS = ['hat', 'kick', 'kick', 'rim', 'shaker', 'shaker', 'snare', 'snare', 'rim', 'hat'];
+const drumAt = sector => DRUMS[sector];
+// Distance from the centre of a drum's contiguous arc, including the hat across angle zero.
+function drumEdge(hit) {
+  const k = hit.sector, sound = drumAt(k);
+  const left = drumAt(mod(k - 1, SECTORS)) === sound ? k - 1 : k;
+  const right = drumAt(mod(k + 1, SECTORS)) === sound ? k + 2 : k + 1;
+  return Math.abs(2 * (hit.angle - left) / (right - left) - 1);
+}
+function penHits(q, count) {
+  const radians = Math.atan2(q[1], q[0]), radius = Math.hypot(...q);
+  return Array.from({ length: count }, (_, c) => {
+    const a = radians + c * TAU / count;
+    const angle = mod(a / TAU, 1) * SECTORS;
+    return { x: radius * Math.cos(a), y: radius * Math.sin(a), angle, sector: Math.floor(angle) };
+  });
+}
 const VOICE_ORDER = ['kalimba', 'bass', 'pad', 'bell', 'keys', 'drums'];
 const MELODIC = new Set(['kalimba', 'bell', 'keys']);
 const ECHO_LO = { kalimba: 57, bell: 69, keys: 55 };
@@ -504,16 +747,59 @@ function chooseVoice() {            // whichever voice the garden is missing
   for (const v of VOICE_ORDER) if (!c[v]) return v;
   return pick([...MELODIC]);
 }
+// Dihedral quandle R13. Each frame is indexed by lane, never by instrument.
+// Taking the orbit once makes the lookahead scheduler independent of the renderer.
+const braid = (() => {
+  const orbit = [];
+  let lanes = [0,3,5].map((tone,id) => ({id,tone}));
+  const signature = () => lanes.map(s => s.id + "," + s.tone).join("|"); const start = signature();
+  do {
+    const edge = orbit.length % 2 ? 2 : 0;
+    orbit.push({lanes,edge});
+    const over = lanes[edge], under = lanes[1];
+    lanes = lanes.slice();
+    lanes[1] = over;
+    lanes[edge] = {id:under.id, tone:mod(2*over.tone-under.tone,13)};
+  } while (orbit.length%2 || signature()!==start);
+  return orbit;
+})();
+const crossing = b => braid[mod(Math.floor(b+.5),braid.length)];
+function thread(m,b) {
+  if (!m.thread || !['keys','kalimba','bell'].includes(m.voice)) return null;
+  return crossing(b).lanes.find(x => x.id === m.thread - 1);
+}
+
 // Where the pen swings out sets the note: the ring around a machine is its keyboard.
-function noteFor(m, sector, outer, beat) {
-  const root = chordAt(beat), i = sector + m.note.root, CT = [0, 2, 4, 6, 8];
+// The vertical projection of a strike shortens the sounding length from
+// one open string at the bottom to half a string at the top.
+function bassStop(y, root) {
+  const length = .75 + .25 * clamp(y, -1, 1);
+  const semitones = -12 * Math.log2(length);
+  const base = degMidi(root);
+  const stops = [0, degMidi(root+2)-base, degMidi(root+4)-base, 12];
+  return stops.reduce((a,b) => Math.abs(b-semitones) < Math.abs(a-semitones) ? b : a);
+}
+function noteFor(m, sector, outer, beat, y = Math.sin((sector+.5)*TAU/SECTORS)) {
+  const strand = thread(m, beat);
+  if (strand) {
+    // Rotate the keyboard under the pen. Each sector still contributes its own degree.
+    const pitch = degMidi(pentDeg(mod(sector + strand.tone, 13)));
+    return pitch + (m.voice === 'bell' && pitch < 65 ? 12 : 0) - (outer ? 0 : 12);
+  }
+  const root = chordAt(beat), i = sector, CT = [0, 2, 4, 6, 8];
   switch (m.voice) {
-    case 'kalimba': return outer ? degMidi(pentDeg(mod(i, 10))) + 12 : degMidi(pentDeg(mod(i, 5)));
+    case 'kalimba': return degMidi(pentDeg(i)) + (outer ? 0 : -12);
     case 'bell':    return fold(degMidi(pentDeg(mod(i, 7))) + 24, 67, 24);
     case 'keys':    return outer ? fold(degMidi(root + CT[mod(i, 5)]) + (sector >= 5 ? 12 : 0), 55, 24) : fold(degMidi(root), 43);
-    case 'bass':    return fold(degMidi(root + [0, 0, 4, 0, 7][sector % 5]), 34);
+    case 'bass':    return fold(degMidi(root), 30) + bassStop(y,root);
     default:        return fold(degMidi(root + CT[mod(i, 5)]), 57, 19);
   }
+}
+
+function pitchAt(m, sector, outer, beat, copy, y) {
+  let n = noteFor(m, sector, outer, beat, y) + m.oct;
+  if (n > 98) n -= 12; else if (n < 28 && m.voice !== 'bass') n += 12;
+  return m.voice === 'bass' && copy ? n + 12 : n;
 }
 
 // ---------- gear geometry ----------
@@ -572,6 +858,125 @@ function penXY(G, t, pen, rot, rec) {
   return [cx + pr * Math.cos(a + rot), cy + pr * Math.sin(a + rot)];
 }
 
+// Peg circles ride on the ring. The first gear's centre sweeps them at angle t + rot.
+// Each digit is a peg height. Tracks run from the inside out.
+const KIT = ['kick','snare','hat','rim','shaker'];
+const BEATS = {
+  Pocket: ['2000001010000000','0000200000032000','1020102010201020','0000000000000000','0000000000000000'],
+  Breaks: ['2000001001000010','0000200300002000','1020102010301020','0000000000100000','0001000000010000'],
+  Empty: Array(5).fill('0000000000000000')
+};
+const pegAngle = (n, lean) => (n + (n % 2 ? lean / 100 : 0)) * TAU / 16;
+const pegRadius = (e, row) => Math.max(e.size, 96) * (0.42 + row * 0.15);
+const paperPegs = ['#ac381f','#945600','#006d6e','#742799','#2250a1'];
+const pegColors = ['#ff997f','#ffe18b','#71ebdf','#c7abff','#91c6ff'];
+// Fixed sound regions in canvas coordinates. A sector can be visited many
+// times, or never. Only reversals of the pen's radial motion make sound.
+// Clockwise from the right. The diagonal regions only play if a tip lands there.
+const PETALS = ['snare','rim','kick','shaker','snare','shaker','kick','rim']
+  .map(sound => KIT.indexOf(sound)).join('');
+const petalIndex = (x,y) => mod(Math.round(Math.atan2(y,x)*8/TAU),8);
+function petalAt(e,x,y) {
+  if (!e.petals || !S.showGears || e.dying) return -1;
+  const dx=x-e.x, dy=y-e.y;
+  return Math.abs(Math.hypot(dx,dy)-e.size-10)<14 ? petalIndex(dx,dy) : -1;
+}
+function drawPetals(e,paper,hot) {
+  const c=octx, r=e.size+10;
+  c.save(); c.translate(e.x,e.y);
+  for (let i=0;i<8;i++) {
+    const a=i*TAU/8, key=+e.petals[i];
+    c.strokeStyle=c.fillStyle=(paper ? paperPegs : pegColors)[key];
+    c.globalAlpha=e.env*(hot ? .92 : .42); c.lineWidth=hot ? 3 : 1.5;
+    c.beginPath(); c.arc(0,0,r,a-.34,a+.34); c.stroke();
+    if (hot) c.fillText(KIT[key],(r+15)*Math.cos(a),(r+15)*Math.sin(a)+3);
+  }
+  c.restore();
+}
+const pegNames = ['rest','hit','accent','ghost'];
+// A newly planted kit joins the current turn, even if planted between beats.
+function alignKit(e) {
+  if (!e.pegs && !e.petals) return;
+  e.t = e.scanned = warpL(e, beatPos) * e.rate;
+  e.tl = e.t;
+  e.rot = e.rot0 + e.t * e.rotRate;
+  e.penPh = e.phase0 + e.t * e.penRate;
+}
+function listenKit(e) {
+  if (e.dying) return;
+  const stop = e.t + aheadL(e,beatPos + 0.12/spb());
+  // Scan half-open arcs once. Following a mute, skip stale pegs.
+  if (!audible()) {
+    if (clockSrc) e.scanned = stop;
+    return;
+  }
+  const start = Math.max(e.t - .20 * e.rate * 1.8, e.scanned);
+  e.scanned = stop;
+  for (let arm = 0; arm < e.sym; arm++) {
+    const phase = TAU * arm / e.sym;
+    let n = Math.floor((start + phase) * 16 / TAU);
+    for (;; n++) {
+      const angle = pegAngle(n,e.lean) - phase;
+      if (angle >= stop) break;
+      if (angle < start) continue;
+      const step = mod(n,16), off = angle - e.t, beat = strikeL(e, off);
+      const q = e.pointAtOffset(off), motion = e.motionAt(q, off, beat);
+      const bearing = angle + phase + e.rot + off * e.rotRate;
+      KIT.forEach((sound,row) => {
+        const height = +e.pegs[row * 16 + step];
+        if (!height) return;
+        const radius = pegRadius(e,row);
+        const pan = clamp(2 * (e.x + radius * Math.cos(bearing)) / W - 1,-1,1);
+        const vel = [0,.54,.79,.21][height] * (.55 + .48 * motion.reach + .25 * motion.speed) / Math.sqrt(e.sym);
+        // Distance to the next peg of this instrument controls how long it rings.
+        let gap = 1;
+        while (gap < 16 && e.pegs[row*16 + (step+gap)%16] === '0') gap++;
+        const arc = clamp((pegAngle(step+gap,e.lean)-pegAngle(step,e.lean))/Math.PI,0,1);
+        SYN[sound](when(beat),vel,pan,{...motion,step,row,edge:1-motion.reach,arc,height});
+        at(beat, () => {
+          if (!e.pegs || e.dying) return;
+          e.flash = Math.max(e.flash,vel);
+          pulses.push({x:e.x+radius*Math.cos(bearing),y:e.y+radius*Math.sin(bearing),r:3,a:vel,col:pegColors[row],grow:48});
+        });
+      });
+    }
+  }
+}
+function pegAt(e,x,y) {
+  if (!e.pegs || !S.showGears || e.dying) return;
+  const dx=x-e.x, dy=y-e.y, r=Math.hypot(dx,dy), a=Math.atan2(dy,dx)-e.rot;
+  const row=Math.round((r/Math.max(e.size,96)-.42)/.15);
+  if (row<0 || row>=KIT.length) return;
+  let step=0;
+  for(let i=1;i<16;i++) if(Math.cos(a-pegAngle(i,e.lean))>Math.cos(a-pegAngle(step,e.lean))) step=i;
+  return {row,step,index:row*16+step};
+}
+function drawKit(e,ink,paper) {
+  const c=octx, R=pegRadius(e,4);
+  c.save(); c.translate(e.x,e.y); c.rotate(e.rot);
+  c.globalAlpha=.64*e.env; c.fillStyle=paper?'#fffaf0':'#08081b';
+  c.beginPath(); c.arc(0,0,R+8,0,TAU); c.arc(0,0,pegRadius(e,0)-8,0,TAU,true); c.fill();
+  for(let row=0;row<KIT.length;row++) {
+    const r=pegRadius(e,row);
+    c.strokeStyle=(paper ? paperPegs : pegColors)[row];
+    c.lineWidth=1; c.globalAlpha=.24*e.env;
+    c.beginPath(); c.arc(0,0,r,0,TAU); c.stroke();
+    for(let i=0;i<16;i++) {
+      const a=pegAngle(i,e.lean), h=+e.pegs[row*16+i];
+      c.globalAlpha=e.env*(h ? 1 : i%4 ? .32 : .78);
+      c.fillStyle=c.strokeStyle;
+      c.beginPath(); c.arc(r*Math.cos(a),r*Math.sin(a),[2.4,4.2,6,2.6][h],0,TAU);
+      if(h) c.fill(); else c.stroke();
+    }
+  }
+  c.strokeStyle='rgb('+ink+')'; c.lineWidth=1.8; c.globalAlpha=.88*e.env;
+  for(let arm=0;arm<e.sym;arm++) {
+    const a=e.t+arm*TAU/e.sym;
+    c.beginPath();c.moveTo(0,0);c.lineTo((R+6)*Math.cos(a),(R+6)*Math.sin(a));c.stroke();
+  }
+  c.restore();
+}
+
 class Machine {
   constructor(x, y, d) {
     this.hx = x; this.hy = y; this.x = x; this.y = y; this.px = x; this.py = y;
@@ -580,11 +985,10 @@ class Machine {
     this.penPh = rand(0, TAU); this.penRate = rand(0.015, 0.06);
     this.hue = Math.random(); this.palIx = randInt(0, 1);
     this.drift = { ax: rand(0.01, 0.05) * MIN, ay: rand(0.01, 0.05) * MIN, fx: rand(0.04, 0.12), fy: rand(0.04, 0.12), p: rand(0, 9) };
-    this.note = { root: randInt(0, 4) };
+    // Preserve seeded garden layouts after retiring the random pitch offset and rest bars.
+    Math.random(); Math.random(); Math.random();
     this.hits = new Array(SECTORS).fill(-1e9);
-    this.lastSlot = [-1e9, -1e9];
     this.links = [];
-    this.phrase = pick([3, 4, 4, 6]); this.restAt = randInt(0, 5);     // melodic voices sit out one bar in every few, so the music breathes
     this.apply(d);
   }
   // a machine is exactly what the top bar says: every knob there lands here
@@ -592,16 +996,27 @@ class Machine {
     if (d.voice !== 'pad') this.stopDrone();
     this.voice = d.voice;
     this.cfg = { ring: d.ring, count: d.count, gears: d.gears.map(g => ({ ...g })) };
-    this.G = geometry(this.cfg, shapeOf(this.voice));
+    this.petals = d.voice === 'drums' && !d.pegs ? d.petals : null;
+    this.G = geometry(this.cfg, this.petals ? null : shapeOf(this.voice));
     this.p0 = d.pen; this.pAmp = d.wobble; this.spin = d.spin; this.rotRate = 0; this.sym = d.sym;
-    this.sizeF = d.size; this.size = d.size * MIN; this.hpb = d.pace;
+    this.sizeF = d.size; this.size = d.size * field().unit; this.pace = d.pace;
+    this.period = d.period || 0;
+    this.wing = d.wing || 0;
+    this.thread = d.thread || 0;
+    this.pegs = d.voice === 'drums' ? d.pegs : null;
+    this.lean = d.lean || 0;
+    if (d.bearing != null) this.rot = d.bearing;
+    if (d.phase != null) { this.penPh = d.phase; this.penRate = d.penRate; }
+    this.rot0 = this.rot = mod(this.rot, TAU);
+    this.phase0 = this.penPh = mod(this.penPh, TAU);
     this.t = 0; this.tl = 0; this.avgLen = 1; this.prevR = 0; this.prevD = 0; this.rNow = 0.5;
     this.born = ++SEQ;
     this.setPal(); this.fit(); this.measure();
   }
   design() {
     return { voice: this.voice, ring: this.cfg.ring, count: this.cfg.count, gears: this.cfg.gears.map(g => ({ ...g })),
-      pen: this.p0, wobble: this.pAmp, spin: this.spin, size: this.sizeF, pace: this.hpb, sym: this.sym };
+      pen: this.p0, wobble: this.pAmp, spin: this.spin, size: this.sizeF, pace: this.pace, sym: this.sym, period: this.period, wing: this.wing, thread: this.thread, petals: this.petals, pegs: this.pegs, lean: this.lean,
+      bearing: this.rot0, phase: this.phase0, penRate: this.penRate };
   }
   setPal() {   // by default a machine wears the colours of its ring's mood
     this.pal = S.palette === 'mood' ? moodOfRing(this.cfg.ring).pals[this.palIx] : S.palette === 'mixed' ? pick(PAL_KEYS) : S.palette;
@@ -619,23 +1034,32 @@ class Machine {
     this.pxPerRad = (G.v + pm * Math.abs(G.coef[G.n])) * this.scale;
     this.oct = octOf(this.voice, this.sizeF);
   }
-  // Count how often the pen swings out per radian of turning, then gear the machine to the tempo
-  // so those swings arrive at its pace. A 5-lobed figure and a 7-lobed one become a polyrhythm.
+  // Choose the next power of two above the mean outer-turn count per revolution.
+  // Five and seven lobes both take eight beats at 1×. Neither is rounded to the beat.
   measure() {
     const G = this.G, span = TAU * Math.min(G.L, 6), N = 5000;
     let pr = 0, pd = 0, hits = 0;
-    for (let i = 0; i <= N; i++) {
+    for (let i = -1; i <= N; i++) {
       const q = this.penAt(i / N * span, this.p0, 0), r = Math.hypot(q[0], q[1]), d = r - pr;
-      if (i > 1 && pd > 0 && d <= 0 && r > 0.6 * this.rMax) hits++;
+      if (i > 0 && pd > 0 && d <= 0 && pr > 0.6 * this.rMax) hits++;
       pd = d; pr = r;
     }
     this.rho = Math.max(hits, 1) / span;
-    this.rate = clamp(this.hpb / this.rho, 0.2, 12);                       // radians per beat
+    const lobes = Math.max(1, hits / Math.min(G.L, 6));
+    this.cycle = this.period || 2 ** Math.ceil(Math.log2(lobes - 1e-7)) / this.pace;
+    this.rate = TAU / this.cycle;
     const fast = Math.max(1, ...G.coef.map(Math.abs));
     this.lstep = Math.min(1 / (this.rho * 40), TAU / (16 * fast));
-    this.tl = this.t;
+    this.bassStrings = new Map();
+    this.ringing = new Map();
+    this.strokeTime = -Infinity;
+    this.energyLeft = 1;
+    this.bowBeat = undefined; this.bowDrive = null;
+    this.scanned = this.t; this.tl = this.t; this.prevQ = null; this.prevD = 0; this.arcLength = 0;
     // spin turns the figure by a fixed angle per beat, so the pattern walks round the note ring: at full spin, a new note every bar or two
     this.rotRate = this.spin * 0.01 / this.rate;
+    this.rot0 = mod(this.rot - this.rotRate * this.t, TAU);
+    this.phase0 = mod(this.penPh - this.penRate * this.t, TAU);
   }
   pen() { return clamp(this.p0 + this.pAmp * Math.sin(this.penPh), 0, 1.7); }
   penAt(t, pen, rot, rec) { return penXY(this.G, t, pen, rot, rec); }
@@ -646,88 +1070,99 @@ class Machine {
     const d = this.drift;
     const tx = this.hx + d.ax * Math.sin(this.age * d.fx + d.p), ty = this.hy + d.ay * Math.sin(this.age * d.fy + d.p * 1.7);
     const k = this === grabbed ? 1 : Math.min(1, dt * 3);
-    this.x += (tx - this.x) * k; this.y += (ty - this.y) * k;
+    if (S.aspect || this.pegs) { this.x = this.hx; this.y = this.hy; }
+    else { this.x += (tx - this.x) * k; this.y += (ty - this.y) * k; }
     this.flash *= Math.pow(0.02, dt);
     this.hue += dBeat * 0.012;
   }
-  // The listening head runs a moment ahead of the pen, so each swing can be placed exactly on the beat grid.
-  // A drum machine keeps time on its own: kick on its pattern, snare on beats 2 and 4, written just ahead of the beat.
-  backbone() {
-    if (this.env < 0.25) return;
-    const ahead = beatPos + 0.3 + 0.06 / spb(), pat = KICKS[this.cfg.gears[0].teeth % KICKS.length];
-    for (let k = Math.max(bbSlot + 2, Math.ceil((beatPos + 0.04) * 2) * 2); k / 4 <= ahead; k += 2) {
-      bbSlot = k;
-      const s = mod(k, 16), kind = pat.includes(s) ? 'kick' : s === 4 || s === 12 ? 'snare' : null;
-      if (!kind) continue;
-      const beat = slotBeat(k), vel = this.env * (s === 0 ? 1 : 0.86);
-      if (audible()) SYN[kind](when(beat), vel, (this.x / W) * 2 - 1);
-      at(beat, () => {
-        this.flash = Math.max(this.flash, kind === 'kick' ? 1 : 0.6);
-        pulses.push({ x: this.x, y: this.y, r: this.size * (kind === 'kick' ? 0.2 : 0.55), a: 0.55, col: colorAt(this.pal, this.hue), grow: kind === 'kick' ? 150 : 70 });
-      });
-    }
-  }
+  // Predict the next radial extrema on the audio clock before the ink reaches them.
   listen() {
-    if (this.voice === 'drums') this.backbone();
-    const target = this.t + (0.3 + 0.06 / spb()) * this.rate;
-    if (this.tl < this.t) this.tl = this.t;
+    if (this.pegs) return listenKit(this);
+    const target = this.t + aheadL(this, beatPos + 0.12 / spb()) + 2 * this.lstep;
+    if (this.petals && !this.prevQ && this.tl === 0) {
+      // Bracket a tip exactly at the start of a turn, including the downbeat.
+      this.tl = -3 * this.lstep;
+    } else if (this.tl < this.t) { this.tl = this.t; this.prevQ = null; this.prevD = 0; this.arcLength = 0; }
     let guard = 0;
     while (this.tl < target && guard++ < 300) {
       this.tl += this.lstep;
       const off = this.tl - this.t;
-      const pen = clamp(this.p0 + this.pAmp * Math.sin(this.penPh + this.penRate * off), 0, 1.7);
-      const q = this.penAt(this.tl, pen, this.rot + this.rotRate * off);
+      const q = this.pointAtOffset(off);
       const r = Math.hypot(q[0], q[1]), d = r - this.prevR;
-      if (this.prevD > 0 && d <= 0 && r > 0.6 * this.rMax) this.trigger(q, r, off, true);
-      else if (this.prevD < 0 && d >= 0 && r < 0.45 * this.rMax) this.trigger(q, r, off, false);
-      this.prevD = d; this.prevR = r;
+      // Locate the vertex of the parabola through three successive radii.
+      const outer = this.prevD > 0 && d <= 0;
+      if (outer || (this.prevD < 0 && d >= 0)) {
+        const shift = 0.5 * (this.prevD + d) / (this.prevD - d);
+        const delta = off + (shift - 1) * this.lstep;
+        const tip = this.pointAtOffset(delta), reach = Math.hypot(...tip) / this.rMax;
+        if (this.petals ? this.t + delta >= -1e-5 : outer ? reach > 0.6 : reach < 0.45) this.trigger(tip, delta, outer);
+      }
+      if (this.prevQ) this.arcLength += Math.hypot(q[0] - this.prevQ[0], q[1] - this.prevQ[1]);
+      this.prevD = this.prevQ ? d : 0; this.prevR = r; this.prevQ = q;
     }
   }
-  trigger(q, r, off, outer) {
-    const V = VOICES[this.voice];
-    if (this.env < 0.25 || (!outer && !V.inner)) return;
-    const g = outer ? V.grid : V.inner.grid, gap = outer ? V.gap : V.inner.gap, li = outer ? 0 : 1;
-    let k = Math.round((beatPos + off / this.rate) * 4 / g) * g;
-    if (MELODIC.has(this.voice) && mod(Math.floor(k / 16) + this.restAt, this.phrase) === 0) return;
-    while (k / 4 < beatPos + 0.04) k += g;
-    if (k - this.lastSlot[li] < gap || !claimSlot(k, this.voice)) return;
-    this.lastSlot[li] = k;
-    const beat = slotBeat(k);
-    const sector = Math.floor(mod(Math.atan2(q[1], q[0]) / TAU, 1) * SECTORS) % SECTORS;
-    const accent = k % 8 === 0 ? 1 : k % 4 === 0 ? 0.88 : 0.72;
-    const vel = this.env * accent * (outer ? 0.5 + 0.5 * Math.min(1, r / this.rMax) : 0.55);
-    const pan = (this.x / W) * 2 - 1;
-    let midi = null;
-    if (this.voice === 'drums') {
-      // kick and snare come from backbone(); the pen's swings add the hats and shakers around them
-      const s = mod(k, 16);
-      const kind = sector % 5 === 2 ? null : sector % 5 === 4 ? 'shaker' : 'hat';
-      if (!kind) return;
-      if (audible()) {
-        SYN[kind](when(beat), vel, pan);
-        if (kind === 'hat' || kind === 'shaker') for (let c = 1; c < this.sym; c++) SYN.hat(when(slotBeat(k + c)), vel * 0.3, -pan);   // mirrored drums: ghost hats on the 16ths after a hat
-      }
-    } else {
-      midi = noteFor(this, sector, outer, beat) + this.oct;
-      if (midi > 98) midi -= 12; else if (midi < 28) midi += 12;
-      if (audible()) {
-        play(this.voice, midi, when(beat), vel, pan);
-        // each mirrored pen sings a harmony, strummed just behind the real one: a fifth, then a third (an octave for bass)
-        const hi = { kalimba: 93, bell: 96, keys: 84, bass: 58, pad: 84 }[this.voice];
-        for (let c = 1; c < this.sym; c++) {
-          let n = c === 1 ? harmony(midi, 4) : this.voice === 'bass' ? midi + 12 : harmony(midi, 2);
-          if (n > hi) n -= 12;
-          // a mirrored bass walks (root, fifth, octave on the following eighths) instead of stacking into mud
-          if (this.voice === 'bass') play('bass', n, when(slotBeat(k + 2 * c)), vel * 0.6, pan);
-          else play(this.voice, n, when(beat) + 0.03 * c, vel * 0.55, clamp(pan + (c === 1 ? 0.35 : -0.35), -1, 1));
-        }
-      }
-    }
-    at(beat, () => this.mark(q, sector, outer, vel));
+  pointAtOffset(d) {
+    const pen = clamp(this.p0 + this.pAmp * Math.sin(this.penPh + this.penRate * d), 0, 1.7);
+    return this.penAt(this.t + d, pen, this.rot + this.rotRate * d);
+  }
+  // Sample on either side of the strike, including spin and wobble, independent of frame rate.
+  motionAt(q, off, beat = beatPos) {
+    const h = this.lstep;
+    const a = this.pointAtOffset(off - h), b = this.pointAtOffset(off + h);
+    const dx = q[0] - a[0], dy = q[1] - a[1], ex = b[0] - q[0], ey = b[1] - q[1];
+    const u = Math.hypot(dx, dy), v = Math.hypot(ex, ey);
+    const cosine = u * v > 1e-12 ? clamp((dx * ex + dy * ey) / (u * v), -1, 1) : 1;
+    // Speed in short screen widths per second. Bend is inverse turn radius in machine units.
+    const clockSpeed = this.wing ? (warpL(this, beat + 1/128) - warpL(this, beat)) * 128 : 1;
+    const speed = (u + v) * clockSpeed * this.rate * this.sizeF / (2 * h * this.rMax * spb());
+    const bend = Math.sqrt(2 - 2 * cosine) * 2 * this.rMax / Math.max(1e-8, u + v);
+    return {
+      speed: speed / (speed + 0.32),
+      sharpness: bend / (bend + 4),
+      reach: Math.min(1, Math.hypot(...q) / this.rMax),
+      arc: this.arcLength / (this.arcLength + this.rMax)
+    };
+  }
+  // A stroke spends most of the available energy. The deficit relaxes
+  // exponentially between impacts. Amplitude follows the square root of energy.
+  // One stroke drives all mirror pens, including simultaneous unisons.
+  rebound(time) {
+    const elapsed = Math.max(0, time - this.strokeTime);
+    const returned = -Math.expm1(-elapsed / VOICES[this.voice].rebound);
+    const energy = this.energyLeft + (1 - this.energyLeft) * returned;
+    this.energyLeft = .12 * energy;
+    this.strokeTime = time;
+    return Math.sqrt(energy);
+  }
+  trigger(q, off, outer) {
+    if (this.dying || (!outer && !this.petals && !VOICES[this.voice].inward)) return;
+    const beat = strikeL(this, off);
+    const recovery = this.rebound(T0 + beat * spb());
+    const hits = penHits(q, this.sym);
+    const motion = this.motionAt(q, off, beat);
+    motion.recovery = recovery;
+    motion.pen = clamp(this.p0 + this.pAmp * Math.sin(this.penPh + this.penRate * off), 0, 1.7);
+    motion.modes = gearModes(this.G, motion.pen, this.t + off);
+    this.arcLength = 0;
+    const innerWeight = clamp((0.45 - motion.reach) / 0.14, 0, 1);
+    const impact = this.petals
+      ? (outer ? .83 * motion.reach : .74 * (1 - motion.reach)) * (.8 + .4 * motion.speed)
+      : this.env * (0.61 + 0.48 * Math.sqrt(motion.speed)) * (outer ? motion.reach : 0.74 * (1 - motion.reach) * Math.sqrt(innerWeight));
+    const vel = impact * recovery;
+    const midi = this.soundHits(hits, outer, beat, vel, audible() ? when(beat) : null, motion);
+    if (outer && S.resonate) resonate(this, hits, beat, vel);
+    at(beat, () => {
+      this.mark(hits, outer, vel);
+      if (outer && !this.dying) meeting(this, q, beat);
+    });
     // overlapping machines answer each other: a neighbour echoes the note in its own voice
     if (outer && midi !== null && this.links.length) {
-      const o = pick(this.links), k2 = k + 3, b2 = slotBeat(k2);
-      if (MELODIC.has(o.voice) && o.env > 0.5 && claimSlot(k2, o.voice)) {
+      const x = this.x + q[0] * this.scale, y = this.y + q[1] * this.scale;
+      const distance = o => Math.hypot(x - o.x, y - o.y) / o.size;
+      const o = this.links.reduce((a, b) => distance(a) < distance(b) ? a : b);
+      if (distance(o) > 1) return;
+      const b2 = beat + 0.75;
+      if (MELODIC.has(o.voice) && o.env > 0.5) {
         if (audible()) play(o.voice, fold(midi, ECHO_LO[o.voice], 24), when(b2), vel * 0.5, (o.x / W) * 2 - 1);
         const col = colorAt(this.pal, this.hue), dur = (b2 - beat) * spb() * 1000;
         at(beat, () => sparks.push({ a: this, b: o, t0: performance.now(), dur, col }));
@@ -735,46 +1170,106 @@ class Machine {
       }
     }
   }
+  soundHits(hits, outer, beat, vel, time, motion) {
+    const played = new Set();
+    let midi = null;
+    for (const [c, hit] of hits.entries()) {
+      const drum = this.voice === 'drums';
+      const petal = this.petals && petalIndex(hit.x,hit.y);
+      const key = this.petals ? (outer ? KIT[+this.petals[petal]] : 'hat') : drum ? drumAt(hit.sector) : pitchAt(this, hit.sector, outer, beat, c, hit.y / this.rMax);
+      if (!c && !drum) midi = key;
+      // Two pens striking the same string together make one attack. Both still light up.
+      if (time === null || played.has(key)) continue;
+      played.add(key);
+      const level = vel * (c ? 0.36 : 1) / Math.sqrt(1 + 0.23 * (hits.length - 1));
+      const pan = 2 * (this.x + hit.x * this.scale) / W - 1;
+      if (drum) {
+        const edge = this.petals ? Math.abs(Math.sin(4*Math.atan2(hit.y,hit.x))) : drumEdge(hit);
+        SYN[key](time, level * (1 - 0.34 * edge), pan, { ...motion, edge, ...(this.petals && {outer, petal, height: outer ? 2 : 1}) });
+      } else if (this.voice === 'bass') SYN.bass(time, mtof(key), level, pan, spb() / this.pace, this.bassStrings, c, motion);
+      else if (this.voice === 'bell') {
+        // Estimate the vibration still present on this pitch using the same
+        // 60 dB envelope as ringMode. Add energy in quadrature, so a second
+        // tap on a ringing rim needs a smaller impulse than a fresh one.
+        const last = this.ringing.get(key);
+        const residual = last ? last.amplitude * .001 ** (Math.max(0, time-last.time)/last.decay) : 0;
+        const amplitude = Math.hypot(residual, level);
+        const impulse = amplitude - residual;
+        this.ringing.set(key, {time, amplitude, decay:glassDecay(motion.arc)});
+        play(this.voice, key, time, impulse, pan, {...motion, residual});
+      } else play(this.voice, key, time, level, pan, motion);
+    }
+    return midi;
+  }
   // every note leaves a mark in the ink, so the drawing doubles as its own score
-  mark(q, sector, outer, vel) {
+  mark(hits, outer, vel) {
     if (this.env <= 0) return;
-    this.hits[sector] = performance.now();
-    this.flash = outer ? 1 : 0.5;
+    this.flash = Math.max(this.flash, Math.min(1, vel * 1.3));
     const col = colorAt(this.pal, this.hue + 0.22);
     actx.save();
     actx.globalCompositeOperation = S.theme === 'paper' ? 'multiply' : 'lighter';
     actx.fillStyle = col; actx.strokeStyle = col; actx.lineWidth = 1;
-    for (let c = 0; c < this.sym; c++) {          // mirrored pens sing too, so they leave marks and light the ring too
-      const cs = Math.cos(c * TAU / this.sym), sn = Math.sin(c * TAU / this.sym), soft = c ? 0.6 : 1;
-      const X = this.x + (q[0] * cs - q[1] * sn) * this.scale, Y = this.y + (q[0] * sn + q[1] * cs) * this.scale;
+    for (const [c, hit] of hits.entries()) {
+      const soft = c ? 0.6 : 1;
+      if (this.petals) {
+        const key = outer ? +this.petals[petalIndex(hit.x,hit.y)] : 2;
+        actx.fillStyle = actx.strokeStyle = (S.theme === 'paper' ? paperPegs : pegColors)[key];
+      }
+      this.hits[hit.sector] = performance.now();
+      const X = this.x + hit.x * this.scale, Y = this.y + hit.y * this.scale;
       actx.globalAlpha = 0.9 * this.env * soft;
       actx.beginPath(); actx.arc(X, Y, outer ? 1.5 + 3 * vel * soft : 3, 0, TAU);
       outer ? actx.fill() : actx.stroke();
       pulses.push({ x: X, y: Y, r: 2, a: 0.9 * soft, col, grow: outer ? 80 + 60 * vel : 40 });
-      if (c) this.hits[Math.round(sector + c * SECTORS / this.sym) % SECTORS] = performance.now() - 250;
     }
     actx.restore();
   }
-  updateDrone() {   // pad machines hold the chord; the filter opens as the pen swings outward
+  // Project actual pen travel onto the normals of three strings. Drawing
+  // along a string gives no drive. A stationary pen releases all three.
+  bowMotion() {
+    const [x,y] = this.pointAtOffset(0);
+    const elapsed = (beatPos - this.bowBeat) * spb();
+    const dt = !S.paused && elapsed > 0 ? elapsed : 0;
+    const dx = dt ? (x-this.bowX)/this.rMax/dt : 0;
+    const dy = dt ? (y-this.bowY)/this.rMax/dt : 0;
+    this.bowX=x; this.bowY=y; this.bowBeat=beatPos;
+    this.bowDrive = [0,1,2].map(i => {
+      const a = i * Math.PI/3;
+      const v = Math.abs(dy*Math.cos(a)-dx*Math.sin(a));
+      return v/(v+.65);
+    });
+  }
+  updateDrone() {
     if (this.voice !== 'pad' || !AC || AC.state !== 'running') return;
-    const now = AC.currentTime;
-    if (!this.drone) {
-      const g = AC.createGain(), lp = AC.createBiquadFilter(), pan = AC.createStereoPanner();
-      g.gain.value = 0; lp.type = 'lowpass'; lp.Q.value = 4;
-      const os = [[0, 1], [7, 0.7], [-6, 0.5]].map(([det, amp]) => {
-        const o = AC.createOscillator(), og = AC.createGain(); o.type = 'sawtooth'; o.detune.value = det; og.gain.value = amp;
-        o.connect(og); og.connect(lp); o.start(); return o;
+    this.bowMotion();
+    const now = AC.currentTime, r = chordAt(beatPos), base = degMidi(r);
+    const n0 = fold(base, 48) + this.oct;
+    const notes = [n0, n0 + mod(degMidi(r + 4) - base, 12), n0 + 12 + mod(degMidi(r + 2) - base, 12)];
+    // Crossfade fixed pitches on a chord change. Never sweep through intervening notes.
+    if (!this.drone || this.drone.chord !== notes.join()) {
+      this.stopDrone();
+      const g = AC.createGain(), lp = AC.createBiquadFilter(), pan = chan('pad', 2 * this.x / W - 1);
+      g.gain.value = 0; lp.Q.value = 0;
+      const parts = [];
+      const os = notes.flatMap((note, i) => {
+        const part = AC.createGain();
+        part.gain.value = 0; parts.push(part); part.connect(lp);
+        return [-3 - i, 4 + i].map(cents => {
+          const o = bowedString(mtof(note), cents, part); o.start(); return o;
+        });
       });
-      lp.connect(g); g.connect(pan); pan.connect(STRIP.pad);
-      this.drone = { g, lp, pan, os };
+      lp.connect(g); g.connect(pan);
+      this.drone = { g, lp, pan, os, parts, chord: notes.join() };
     }
-    const D = this.drone, rr = Math.min(1, this.rNow), r = chordAt(beatPos + 0.1);
-    const n0 = fold(degMidi(r), 45) + this.oct, base = degMidi(r);
-    const ns = [n0, n0 + mod(degMidi(r + 4) - base, 12), n0 + 12 + mod(degMidi(r + 2) - base, 12)];
-    D.os.forEach((o, i) => o.frequency.setTargetAtTime(mtof(ns[i]), now, 0.25));
-    D.lp.frequency.setTargetAtTime(160 + 1500 * rr * rr, now, 0.06);
-    D.g.gain.setTargetAtTime(S.paused ? 0 : 0.04 * Math.max(0, this.env), now, 0.15);
-    D.pan.pan.setTargetAtTime(clamp((this.x / W) * 2 - 1, -0.8, 0.8), now, 0.1);
+    const D = this.drone, rr = Math.min(1, this.rNow);
+    const bend = this.motionAt([this.bowX,this.bowY],0).sharpness;
+    D.lp.frequency.setTargetAtTime(340 + 1100*rr*rr + 750*bend, now, .07);
+    D.parts.forEach((part,i) => {
+      const gain = this.bowDrive[i] * [1,.73,.59][i];
+      part.gain.setTargetAtTime(gain, now, gain ? .055 : .12);
+    });
+    D.g.gain.setTargetAtTime(.085 * Math.sqrt(rr) * Math.max(0,this.env), now, .08);
+    D.pan.pan.setTargetAtTime(clamp(2*(this.x+this.bowX*this.scale)/W-1,-.85,.85),now,.08);
   }
   stopDrone() {
     if (!this.drone) return;
@@ -784,7 +1279,7 @@ class Machine {
     this.drone = null;
   }
   draw() {
-    const dT = dBeat * this.rate;
+    const dT = this.wing ? -aheadL(this, beatPos - dBeat) : dBeat * this.rate;
     if (this.env <= 0 || dT <= 0) return;
     const paper = S.theme === 'paper', s = this.scale, CH = 6;
     const n = clamp(Math.ceil(dT * this.pxPerRad / 2), 1, 600), h = dT / n;
@@ -964,14 +1459,32 @@ function toast(msg) {
 
 // ---------- canvas ----------
 const bg = () => S.theme === 'paper' ? '#f3ecdc' : '#07060d';
+// A pinned garden is a similarity transform of its original rectangle.
+function field() {
+  const w = S.aspect ? Math.min(W, H * S.aspect) : W;
+  const h = S.aspect ? Math.min(H, W / S.aspect) : H;
+  return { w, h, left: (W - w) / 2, top: (H - h) / 2, unit: Math.min(w, h) };
+}
+function pinLayout(aspect) {
+  S.aspect = aspect;
+  $('#pin').classList.toggle('on', !!aspect);
+  for (const e of ENG) { e.size = e.sizeF * field().unit; e.fit(); }
+}
+$('#pin').onclick = () => pinLayout(S.aspect ? 0 : W / H);
 function resize() {
+  const old = field();
   DPR = Math.min(2, window.devicePixelRatio || 1);
   W = innerWidth; H = innerHeight; MIN = Math.min(W, H);
   for (const c of [art, over]) { c.width = W * DPR; c.height = H * DPR; c.style.width = W + 'px'; c.style.height = H + 'px'; }
   actx.setTransform(DPR, 0, 0, DPR, 0, 0); octx.setTransform(DPR, 0, 0, DPR, 0, 0);
   actx.lineCap = 'round'; actx.lineJoin = 'round';
   paintBg();
-  for (const e of ENG) { e.hx = clamp(e.hx, 0, W); e.hy = clamp(e.hy, 0, H); e.size = e.sizeF * MIN; e.fit(); }
+  const box = field();
+  for (const e of ENG) {
+    e.hx = box.left + (e.hx - old.left) * box.w / old.w;
+    e.hy = box.top + (e.hy - old.top) * box.h / old.h;
+    e.size = e.sizeF * box.unit; e.fit();
+  }
   for (const m of motes) { m.x = clamp(m.x, 30, W - 30); m.y = clamp(m.y, 40, H - 90); }
 }
 function paintBg() {
@@ -1003,7 +1516,9 @@ function bestSpot() {
 }
 function plant(x, y, d, quiet) {
   if (ENG.filter(e => !e.dying).length >= 10) { toast('The garden is full · right-click a machine to remove it'); return null; }
-  const e = new Machine(x, y, d);
+  const box = field();
+  const e = new Machine(clamp(x, box.left, box.left + box.w), clamp(y, box.top, box.top + box.h), d);
+  if (!quiet) alignKit(e);
   ENG.push(e);
   pulses.push({ x, y, r: 4, a: 1, col: colorAt(e.pal, e.hue) });
   voteMood(quiet);
@@ -1014,23 +1529,95 @@ function uproot(e) {
   pulses.push({ x: e.x, y: e.y, r: e.size, a: 0.7, col: colorAt(e.pal, e.hue), grow: -160 });
   voteMood();
 }
+// Draw coincidences at their measured times. The tolerance affects only the ink.
+const meetings = [], strings = new Map();
+function meeting(e, q, beat) {
+  let group = meetings.find(m => Math.abs(m.beat - beat) * spb() < 0.018);
+  if (!group) {
+    group = { beat, t: performance.now(), points: new Map() };
+    meetings.push(group);
+  }
+  group.points.set(e, [e.x + q[0] * e.scale, e.y + q[1] * e.scale]);
+}
+function drawMeetings(now, paper) {
+  while (meetings.length && now - meetings[0].t > 900) meetings.shift();
+  if (!S.showGears) return;
+  octx.save();
+  for (const m of meetings) {
+    if (m.points.size < 2) continue;
+    const pts = [...m.points.values()];
+    const cx = pts.reduce((sum, p) => sum + p[0], 0) / pts.length;
+    const cy = pts.reduce((sum, p) => sum + p[1], 0) / pts.length;
+    pts.sort(([x,y],[u,v]) => Math.atan2(y-cy,x-cx) - Math.atan2(v-cy,u-cx));
+    octx.globalAlpha = 0.75 * (1 - clamp((now - m.t) / 900, 0, 1)) ** 2;
+    octx.strokeStyle = octx.fillStyle = paper ? '#72521f' : '#ffedb0';
+    octx.lineWidth = 1.5; octx.beginPath();
+    for (const [x, y] of pts) octx.lineTo(x, y);
+    octx.closePath(); octx.stroke();
+    octx.globalAlpha *= 0.12; octx.fill();
+  }
+  octx.restore();
+}
+function setResonance(on) {
+  S.resonate = on; strings.clear();
+  $('#strings').classList.toggle('on', on);
+}
+$('#strings').onclick = () => setResonance(!S.resonate);
+
+// Per instrument, keep frequency × home distance constant. Drift never changes the tuning.
+function tuneStrings(alive) {
+  const spans = {}, live = new Set();
+  for (let i = 0; i < alive.length; i++) for (let j = i + 1; j < alive.length; j++) {
+    const a = alive[i], b = alive[j], voice = a.voice;
+    if (voice !== b.voice || voice === 'drums') continue;
+    const dx = b.hx - a.hx, dy = b.hy - a.hy, length = Math.hypot(dx, dy);
+    if (length < (a.size + b.size) * 0.72) continue;
+    const id = a.born + '/' + b.born;
+    live.add(id);
+    if (!strings.has(id)) strings.set(id, {a, b, struck: -1e6});
+    Object.assign(strings.get(id), {dx, dy, length});
+    spans[voice] = Math.max(spans[voice] || 0, length);
+  }
+  for (const [id, s] of strings) {
+    if (!live.has(id)) { strings.delete(id); continue; }
+    s.hz = mtof(M.key) * spans[s.a.voice] / s.length;
+  }
+}
+function resonate(e, hits, beat, vel) {
+  for (const s of strings.values()) {
+    const side = e === s.a ? 1 : e === s.b ? -1 : 0;
+    if (!side) continue;
+    const alignment = Math.max(0, ...hits.map(h => side * (h.x*s.dx + h.y*s.dy) / (s.length * Math.hypot(h.x,h.y))));
+    if (alignment < 0.55) continue;
+    const amp = vel * alignment ** 4 / Math.sqrt(strings.size);
+    if (audible()) {
+      const out = chan(e.voice, (s.a.hx + s.b.hx)/W - 1), t = when(beat);
+      ringMode(out, t, s.hz, 0.19 * amp, 0.014, 3.5);
+      ringMode(out, t, 2*s.hz, 0.064 * amp, 0.005, 1.9);
+      ringMode(out, t, 3*s.hz, 0.026 * amp, 0.003, 0.9);
+    }
+    at(beat, () => { s.struck = performance.now(); s.energy = amp; });
+  }
+}
 function manage() {
   for (let i = ENG.length - 1; i >= 0; i--) if (ENG[i].dying && ENG[i].env <= 0) { ENG[i].stopDrone(); ENG.splice(i, 1); }
   // machines whose figures overlap are linked and answer each other's notes
   const alive = ENG.filter(e => !e.dying);
+  if (S.resonate) tuneStrings(alive);
   for (const e of ENG) e.links.length = 0;
   for (let i = 0; i < alive.length; i++) for (let j = i + 1; j < alive.length; j++) {
     const a = alive[i], b = alive[j];
     if (Math.hypot(a.x - b.x, a.y - b.y) < (a.size + b.size) * 0.72) { a.links.push(b); b.links.push(a); }
   }
 }
-// play a little figure in a machine's own voice (planting, re-gearing)
-function flourish(e, degs) {
+// Audition the actual pen position when planting or changing a gear.
+function audition(e) {
+  if (e.pegs || e.petals) return;
   if (!audible()) return;
-  const pan = (e.x / W) * 2 - 1, now = AC.currentTime + 0.02;
-  if (e.voice === 'drums') { SYN.kick(now, 0.8, pan); SYN.hat(now + 0.12, 0.8, pan); SYN.snare(now + 0.24, 0.7, pan); return; }
-  const r = chordAt(beatPos), lo = { kalimba: 57, bell: 69, keys: 55, bass: 34, pad: 57 }[e.voice];
-  degs.forEach((d, i) => play(e.voice, fold(degMidi(r + d), lo, e.voice === 'bass' ? 12 : 24), now + i * 0.09, 0.7, pan));
+  const q = e.penAt(e.t, e.pen(), e.rot);
+  const motion = e.motionAt(q, 0);
+  motion.modes = gearModes(e.G, e.pen(), e.t);
+  e.soundHits(penHits(q, e.sym), true, beatPos, 0.55, AC.currentTime + 0.01, motion);
 }
 
 // ---------- overlay ----------
@@ -1047,9 +1634,58 @@ function gearPath(x, y, r, teeth, a, inward, sh) {
   octx.closePath();
 }
 const rec = [];
+function drawBraid() {
+  if (!S.showGears || !ENG.some(e => !e.dying && thread(e, beatPos))) return;
+  const ctx=octx, paper=S.theme==='paper', bg=paper?'#fffaf0':'#09081b';
+  const colors=paper?['#93450c','#176773','#903170']:['#ffd58a','#7beded','#ff94dc'];
+  const dx=Math.min(68,W/12), dy=Math.min(17,H/49), y=H*.785, x=W/2;
+  ctx.save();
+  ctx.beginPath(); ctx.rect(x-5*dx,y-2*dy,10*dx,4*dy); ctx.clip();
+  ctx.lineCap='round';
+  for(let n=Math.floor(beatPos)-5;n<=Math.floor(beatPos)+5;n++){
+    const {lanes,edge}=crossing(n), next=crossing(n+1).lanes;
+    const left=x+(n-beatPos)*dx;
+    for(const i of [2-edge,1,edge]){
+      const id=lanes[i].id, j=next.findIndex(l=>l.id===id);
+      const a=y+(i-1)*dy,b=y+(j-1)*dy;
+      ctx.globalAlpha=.9-.115*Math.abs(n+.5-beatPos);
+      ctx.beginPath();ctx.moveTo(left,a);
+      ctx.bezierCurveTo(left+dx*.45,a,left+dx*.55,b,left+dx,b);
+      ctx.strokeStyle=bg;ctx.lineWidth=7;ctx.stroke();
+      ctx.strokeStyle=colors[id];ctx.lineWidth=2;ctx.stroke();
+    }
+  }
+  ctx.globalAlpha=1;
+  ctx.font='bold 10px monospace';ctx.textAlign='center';ctx.textBaseline='middle';
+  const {lanes}=crossing(beatPos);
+  lanes.forEach(({id,tone},i)=>{
+    const h=y+(i-1)*dy;
+    ctx.fillStyle=colors[id];ctx.beginPath();ctx.arc(x,h,dy*.49,0,TAU);ctx.fill();
+    ctx.fillStyle=bg;ctx.fillText(tone,x,h);
+  });
+  ctx.restore();
+}
 function drawOverlay(dt, now) {
   octx.clearRect(0, 0, W, H);
   const paper = S.theme === 'paper', ink = paper ? '40,30,60' : '200,195,255';
+  drawL(paper); drawBraid(); drawMeetings(now, paper);
+  if (S.showGears) for (const s of strings.values()) {
+    const age = Math.max(0, now - s.struck), energy = (s.energy || 0) * Math.exp(-age/460);
+    const midX = (s.a.x + s.b.x)/2, midY = (s.a.y + s.b.y)/2;
+    const bend = 27 * energy * Math.sin(age * 0.041);
+    octx.save(); octx.globalAlpha = Math.min(1, 0.16 + energy * 2);
+    octx.strokeStyle = octx.fillStyle = colorAt(s.a.pal, s.a.hue + 0.3);
+    octx.lineWidth = 1 + 3 * energy;
+    octx.beginPath(); octx.moveTo(s.a.x,s.a.y);
+    octx.quadraticCurveTo(midX - bend*s.dy/s.length,midY + bend*s.dx/s.length,s.b.x,s.b.y);
+    octx.stroke();
+    if (hover === s.a || hover === s.b) {
+      octx.font = '12px system-ui'; octx.textAlign = 'center'; octx.globalAlpha = 0.95;
+      octx.fillText(s.hz.toFixed(1) + ' Hz', midX, midY - 9);
+    }
+    octx.restore();
+  }
+  const lead = conductor();
   const bp = Math.pow(1 - mod(beatPos, 1), 3);              // a soft pulse on every beat
 
   // links between overlapping machines, and the echoes travelling along them
@@ -1089,19 +1725,90 @@ function drawOverlay(dt, now) {
       octx.strokeStyle = `rgba(${ink},${0.4 * al})`; octx.setLineDash([3, 3]); octx.stroke(); octx.setLineDash([]);
     }
     const R = 9 + 16 * e.flash, col = colorAt(e.pal, e.hue + 0.22 * e.rNow);
-    // note ring: each arc is one pitch; it lights when the pen swings out at that angle
+    // Show the outer mapping on hover, using the same sectors as trigger().
     const rr = e.size + 10 + 2.5 * bp, gap = 0.06;
-    for (let k = 0; k < SECTORS; k++) {
+    if (S.showGears && e.voice === 'pad' && e.bowDrive) {
+      octx.save(); octx.translate(e.x,e.y);
+      octx.strokeStyle = col;
+      for (const drive of e.bowDrive) {
+        octx.globalAlpha = e.env*(.1 + drive*.6);
+        octx.lineWidth = .6 + 1.6*drive;
+        octx.beginPath(); octx.moveTo(-e.size,0); octx.lineTo(e.size,0); octx.stroke();
+        octx.rotate(Math.PI/3);
+      }
+      octx.restore();
+    }
+    if (e.pegs && S.showGears) drawKit(e,ink,paper);
+    if (e.petals && S.showGears) drawPetals(e,paper,hot);
+    if (e.voice === 'bass' && hot) {
+      const root = chordAt(beatPos), open = fold(degMidi(root),30) + e.oct;
+      octx.save(); octx.strokeStyle = octx.fillStyle = col;
+      for (const n of [0,degMidi(root+2)-degMidi(root),degMidi(root+4)-degMidi(root),12]) {
+        const y = 4 * 2 ** (-n/12) - 3;
+        const dx = e.size * Math.sqrt(Math.max(0,1-y*y));
+        const Y = e.y + e.size*y;
+        octx.globalAlpha=.45; octx.lineWidth=1;
+        octx.beginPath(); octx.moveTo(e.x-dx,Y); octx.lineTo(e.x+dx,Y); octx.stroke();
+        octx.globalAlpha=1; octx.fillText(NOTE[mod(open+n,12)]+(Math.floor((open+n)/12)-1),e.x+dx+13,Y+3);
+      }
+      octx.restore();
+    }
+    if (!e.pegs && !e.petals && e.voice !== 'bass') for (let k = 0; k < SECTORS; k++) {
       const lit = Math.max(0, 1 - (now - e.hits[k]) / 700);
       octx.globalAlpha = Math.max(0, e.env) * (0.1 + 0.05 * bp + 0.85 * lit);
       octx.strokeStyle = lit > 0 ? col : `rgb(${ink})`;
       octx.lineWidth = 1.5 + 3 * lit;
       octx.beginPath(); octx.arc(e.x, e.y, rr + 4 * lit, k / SECTORS * TAU + gap, (k + 1) / SECTORS * TAU - gap); octx.stroke();
+      if (hot) {
+        const angle = (k + 0.5) * TAU / SECTORS;
+        const label = e.voice === 'drums' ? drumAt(k) : NOTE[pitchAt(e, k, true, beatPos, 0) % 12];
+        octx.globalAlpha = Math.max(0, e.env) * (0.68 + 0.32 * lit);
+        octx.fillStyle = lit ? col : `rgb(${ink})`;
+        octx.fillText(label, e.x + (rr - 18) * Math.cos(angle), e.y + (rr - 18) * Math.sin(angle) + 3);
+      }
+    }
+    // The thin outer clock shows one revolution. The diamond holds the sampled pen bearing.
+    if (e === lead && S.showGears) {
+      const sample = chordSample(e, beatPos), r = rr + 9;
+      octx.save();
+      octx.translate(e.x, e.y);
+      octx.strokeStyle = col; octx.fillStyle = col; octx.lineWidth = 1;
+      octx.globalAlpha = Math.max(0, e.env) * 0.55;
+      octx.beginPath(); octx.arc(0, 0, r, e.rot, e.rot + mod(e.t, TAU)); octx.stroke();
+      octx.globalAlpha = Math.max(0, e.env);
+      octx.beginPath(); octx.arc(r * Math.cos(e.rot + e.t), r * Math.sin(e.rot + e.t), 2.5, 0, TAU); octx.fill();
+      if (hot) {
+        for (let i = 0; i < 5; i++) {
+          const a = TAU * i / 5, degree = pentDeg(i);
+          octx.globalAlpha = degree === sample.degree ? 1 : 0.55;
+          octx.fillText(chordName(degree), (r + 19) * Math.cos(a), (r + 19) * Math.sin(a) + 3);
+        }
+        octx.globalAlpha = Math.max(0, e.env);
+      }
+      octx.translate(r * Math.cos(sample.angle), r * Math.sin(sample.angle));
+      octx.rotate(Math.PI / 4); octx.fillRect(-3, -3, 6, 6);
+      octx.restore();
     }
     // voice label: shown on hover, after a change, and faintly while gears are visible
     const fresh = Math.max(0, 1 - (now - (e.labelAt || 0)) / 2500);
     const la = Math.max(hot ? 0.9 : 0, fresh, S.showGears ? 0.3 : 0) * Math.max(0, e.env);
-    if (la > 0) { octx.globalAlpha = la; octx.fillStyle = `rgb(${ink})`; octx.fillText(`${SHAPES[e.voice].name.toUpperCase()} · ${VOICES[e.voice].name.toUpperCase()} · ${e.cfg.ring}`, e.x, e.y + e.size + 30); }
+    if (e.pegs && S.showGears && e.env > 0) {
+      const y = e.y + pegRadius(e,4) + 22;
+      octx.save(); octx.globalAlpha = e.env;
+      octx.font = 'bold 11px system-ui';
+      KIT.forEach((name,i) => {
+        octx.fillStyle = (paper ? paperPegs : pegColors)[i];
+        octx.fillText(name,e.x+(i-2)*46,y);
+      });
+      octx.restore();
+    } else if (la > 0) {
+      octx.globalAlpha = la; octx.fillStyle = `rgb(${ink})`;
+      const wing = e.wing ? (e.wing < 0 ? ' · LEFT' : ' · RIGHT') : '';
+      const strand = thread(e, beatPos);
+      const color = strand ? ' · ' + ['GOLD','TEAL','PINK'][strand.id] : '';
+      const timing = wing + color + (hot ? ` · ${+e.cycle.toFixed(2)} ${e.wing ? 'local ' : ''}beats/turn` : '');
+      octx.fillText(`${e.petals ? 'PETALS' : SHAPES[e.voice].name.toUpperCase()} · ${VOICES[e.voice].name.toUpperCase()} · ${e.cfg.ring}${timing}`, e.x, e.y + e.size + (e.petals && hot ? 46 : 30));
+    }
     octx.globalAlpha = 1;
     const grd = octx.createRadialGradient(px, py, 0, px, py, R);
     grd.addColorStop(0, col); grd.addColorStop(1, 'rgba(0,0,0,0)');
@@ -1144,10 +1851,10 @@ function frame(now) {
     manage(now);
     fade(dt);
     for (const e of ENG) e.update(dt);
-    for (const e of ENG) e.listen();
     for (let i = vq.length - 1; i >= 0; i--) if (vq[i].due <= now) { const v = vq[i]; vq.splice(i, 1); v.fn(); }
     actx.globalCompositeOperation = S.theme === 'paper' ? 'multiply' : 'lighter';
     for (const e of ENG) e.draw();
+    for (const e of ENG) e.listen();
     drawFlowers(dt);
     actx.globalCompositeOperation = 'source-over'; actx.globalAlpha = 1;
     updateMotes(dt, now);
@@ -1164,26 +1871,55 @@ const PACES = [0.25, 0.5, 0.75, 1, 1.5, 2, 3], PACE_LABEL = { 0.25: '¼', 0.5: '
 const D = { voice: 'kalimba', ring: 72, count: 1, gears: [{ teeth: 30, out: false }, { teeth: 12, out: false }, { teeth: 5, out: false }],
   pen: 0.8, wobble: 0.2, spin: 4, size: 0.18, pace: 1, sym: 1 };
 let dirty = false;            // has the player set knobs by hand since the last roll?
-function voiceDefaults(random) {
+function voiceDefaults(random, skipKit = false) {
   const V = VOICES[D.voice];
   D.size = +(random ? rand(V.size[0], V.size[1]) : (V.size[0] + V.size[1]) / 2).toFixed(2);     // big machines sing low
-  D.pace = random ? pick(V.hpb) : V.hpb[V.hpb.length >> 1];
+  D.period = 0; D.petals = null; D.pegs = null; D.lean = 0;
+  D.pace = random ? pick(V.paces) : V.paces[V.paces.length >> 1];
+  if (D.voice === 'drums' && !skipKit) setKit('Petals');
 }
 // The Roll button re-rolls everything, ring and voice included. The quiet re-roll after planting
 // keeps the ring, so the key doesn't jump on every click, and picks a voice the garden is missing.
-function roll(all) {
+function roll(all, skipKit = false) {
   if (all) { D.ring = pick(RINGS); D.voice = pick(VOICE_ORDER); }
   else D.voice = chooseVoice();
   const c = randomCfg(D.ring);
+  D.wing = D.thread = 0; D.bearing = D.phase = null;
   D.count = c.count; D.gears = c.gears;
   D.pen = +rand(0.45, 1.05).toFixed(2); D.wobble = +rand(0.1, 0.35).toFixed(2);
   D.spin = pick([-1, 1]) * randInt(2, 10); D.sym = pick([1, 1, 1, 1, 2, 3]);
-  voiceDefaults(true);
+  voiceDefaults(true, skipKit);
   dirty = false; syncTop();
 }
 function segSync(id, v) { for (const b of document.querySelectorAll(id + ' button')) b.classList.toggle('on', +b.dataset.v === v); }
+function setKit(name) {
+  D.petals = name === 'Petals' ? PETALS : null;
+  if (D.petals) {
+    D.count=1; D.gears[0]={teeth:Math.round(D.ring/4),out:false};
+    D.pen=1.15; D.wobble=0; D.wing=0;
+  }
+  D.pegs = BEATS[name]?.join('') || null;
+  if (!D.pegs && !D.petals) return;
+  D.lean = name === 'Breaks' ? 14 : 0;
+  D.period = 4; D.pace = 1; D.sym = 1; D.spin = 0; D.bearing = TAU*.75; D.size = .22;
+}
 function syncTop() {
-  $('#dVoice').value = D.voice; $('#dRing').value = D.ring; $('#dPace').value = D.pace;
+  $('#kitControls').style.display = D.voice === 'drums' ? 'flex' : 'none';
+  $('#kit').value = D.petals ? 'Petals' : !D.pegs ? 'Zones' : Object.keys(BEATS).find(k => BEATS[k].join('') === D.pegs) || '';
+  $('#lean').value = D.lean || 0;
+  $('#lean').parentElement.style.display = D.pegs ? '' : 'none';
+  $('#lean').disabled = !D.pegs;
+  $('#dThread').closest('label').style.display = D.voice === 'drums' ? 'none' : '';
+  $('#dWing').value = D.wing || 0;
+  $('#dThread').value = D.thread || 0;
+  $('#dThread').disabled = !['keys','kalimba','bell'].includes(D.voice);
+  $('#dVoice').value = D.voice; $('#dRing').value = D.ring; $('#dPace').value = D.period ? 't' + D.period : D.pace;
+  const degrees = Math.round((D.bearing || 0) * 360 / TAU) % 360;
+  const phase = Math.round((D.phase || 0) * 360 / TAU) % 360;
+  $('#phase').value = phase;
+  $('#phaseDegrees').textContent = D.phase == null ? 'auto' : phase + '°';
+  $('#bearing').value = degrees;
+  $('#degrees').textContent = D.bearing == null ? 'auto' : degrees + '°';
   segSync('#dCount', D.count); segSync('#dSym', D.sym);
   let parent = D.ring;
   for (let i = 0; i < 3; i++) {
@@ -1197,10 +1933,10 @@ function syncTop() {
   }
   $('#dPen').value = Math.round(D.pen * 100); $('#dWob').value = Math.round(D.wobble * 100);
   $('#dSpin').value = D.spin; $('#dSize').value = Math.round(D.size * 100);
-  const G = geometry(D, shapeOf(D.voice)), m = moodOfRing(D.ring);
+  const G = geometry(D, D.petals ? null : shapeOf(D.voice)), m = moodOfRing(D.ring);
   $('#dInfo').textContent = `${m.name}: ${NOTE[mod(m.key, 12)]} ${m.mode} · ` + (G.L > 40 ? 'never quite closes' : `closes in ${G.L} turn${G.L === 1 ? '' : 's'}`)
     + ({ '-12': ' · octave down', 12: ' · octave up' }[octOf(D.voice, D.size)] || '')
-    + (D.voice === 'drums' ? ` · kick pattern ${'ABCD'[D.gears[0].teeth % 4]} (set by gear 1 teeth)` : '');
+    + (D.petals ? ' · outer tips play arcs · inward turns play hats' : D.pegs ? ' · tap rings from inside out · kick / snare / hat / rim / shaker' : D.voice === 'drums' ? ' · hover a star to see its drum zones' : '');
   drawPreview(G);
   syncMenus();
 }
@@ -1208,9 +1944,10 @@ function drawPreview(G) {
   const c = $('#pv'), x = c.getContext('2d'), w = c.width;
   const span = Math.min(G.L, 40) * TAU;
   const fast = Math.max(1, ...G.coef.map(Math.abs)), N = Math.min(9000, Math.ceil(span * fast * 5));
+  const pen = clamp(D.pen + D.wobble * Math.sin(D.phase || 0), 0, 1.7);
   const P = [];
   let rMax = 1e-6;
-  for (let i = 0; i <= N; i++) { const p = penXY(G, i / N * span, D.pen, 0); P.push(p); rMax = Math.max(rMax, Math.hypot(p[0], p[1])); }
+  for (let i = 0; i <= N; i++) { const p = penXY(G, i / N * span, pen, D.bearing || 0); P.push(p); rMax = Math.max(rMax, Math.hypot(p[0], p[1])); }
   const sc = (w / 2 - 8) / rMax, pal = moodOfRing(D.ring).pals[0], z = w / 168;
   x.clearRect(0, 0, w, w);
   x.lineWidth = 1.2 * z; x.globalAlpha = 0.85;
@@ -1226,6 +1963,10 @@ function drawPreview(G) {
     x.stroke();
   }
   x.globalAlpha = 1;
+  if (D.bearing != null || D.phase != null) {
+    x.fillStyle = S.theme === 'paper' ? '#251c36' : '#fff';
+    x.beginPath(); x.arc(w / 2 + P[0][0] * sc, w / 2 + P[0][1] * sc, 5 * z, 0, TAU); x.fill();
+  }
   if (G.sh) {                         // show the gear itself in the corner
     x.strokeStyle = S.theme === 'paper' ? 'rgba(40,30,60,.6)' : 'rgba(220,215,255,.7)'; x.lineWidth = 1.2 * z;
     x.beginPath();
@@ -1238,12 +1979,27 @@ const edit = fn => e => {
   if (e && e.target && e.target.tagName === 'SELECT') e.target.blur();
 };
 $('#dVoice').innerHTML = VOICE_ORDER.map(v => `<option value="${v}">${SHAPES[v].icon} ${SHAPES[v].name} · ${VOICES[v].name}</option>`).join('');
+$('#dWing').onchange = edit(e => { D.wing = +e.target.value; });
+$('#dThread').onchange = edit(e => { D.thread = +e.target.value; });
+$('#kit').onchange = edit(e => setKit(e.target.value));
+$('#lean').oninput = edit(e => { D.lean = +e.target.value; });
 $('#dVoice').onchange = edit(e => { D.voice = e.target.value; voiceDefaults(false); });
 function fillRings() { $('#dRing').innerHTML = RINGS.map(r => `<option value="${r}">${r} · ${moodOfRing(r).name}</option>`).join(''); }
 fillRings();
 $('#dRing').onchange = edit(e => { D.ring = +e.target.value; });
-$('#dPace').innerHTML = PACES.map(p => `<option value="${p}">${PACE_LABEL[p]} / beat</option>`).join('');
-$('#dPace').onchange = edit(e => { D.pace = +e.target.value; });
+$('#dPace').innerHTML = PACES.map(p => `<option value="${p}">${PACE_LABEL[p]}×</option>`).join('');
+const PERIODS = [2, 3, 4, 5, 6, 7, 8, 12, 16, 24, 32];
+$('#dPace').innerHTML += PERIODS.map(n => `<option value="t${n}">${n} beats/turn</option>`).join('');
+$('#dPace').onchange = edit(e => {
+  const v = e.target.value;
+  D.period = v.startsWith('t') ? +v.slice(1) : 0;
+  D.pace = D.period ? 1 : +v;
+});
+$('#phase').oninput = edit(e => {
+  if (D.phase == null) D.penRate = 0.03;
+  D.phase = +e.target.value * TAU / 360;
+});
+$('#bearing').oninput = edit(e => { D.bearing = +e.target.value * TAU / 360; });
 for (const [id, key] of [['#dCount', 'count'], ['#dSym', 'sym']]) {
   $(id).innerHTML = [1, 2, 3].map(v => `<button data-v="${v}">${v}</button>`).join('');
   $(id).onclick = edit(e => { const v = e.target.dataset && e.target.dataset.v; if (v) D[key] = +v; });
@@ -1267,13 +2023,25 @@ const hit = (x, y) => {
   for (const e of ENG) {
     if (e.dying) continue;
     const d = Math.hypot(e.x - x, e.y - y);
-    if (d < Math.max(30, e.size * 0.45) && d < bd) { bd = d; best = e; }
+    if (d < (e.pegs ? Math.max(e.size,96)*.345 : Math.max(30, e.size * 0.45)) && d < bd) { bd = d; best = e; }
   }
   return best;
 };
 function interacted() { initAudio(); lastInput = performance.now(); }
+function restart() {
+  // Return every carrier to its saved starting angle on one shared downbeat.
+  strings.clear();
+  beatPos = dBeat = 0; rebase(); meetings.length = vq.length = pulses.length = sparks.length = 0; paintBg();
+  for (const e of ENG) {
+    if (e.dying) { e.env = 0; continue; }
+    e.rot = e.rot0; e.penPh = e.phase0; e.t = 0; e.measure();
+    e.hits.fill(-Infinity);
+    e.age = e.env = e.flash = 0; e.x = e.hx; e.y = e.hy;
+  }
+}
+$('#align').onclick = restart;
 $('#intro').addEventListener('pointerdown', () => {
-  initAudio();
+  restart(); initAudio();
   $('#intro').classList.add('gone');
   showHint();
 });
@@ -1281,6 +2049,11 @@ $('#intro').addEventListener('pointerdown', () => {
 const HINT_MS = 12000;
 let hintLeft = 0, hintHover = false;
 function showHint() {
+  if (ENG.some(e => e.petals && !e.dying)) return toast('Tap an arc to change its drum · inward turns play hats');
+  if (ENG.some(e => e.pegs && !e.dying)) {
+    toast('Tap a dot to cycle through hit, accent, ghost and rest · kick is innermost');
+    return;
+  }
   const r = $('#top').getBoundingClientRect();
   if (r && r.bottom > 0) $('#hint').style.top = r.bottom + 10 + 'px';
   hintLeft = HINT_MS; $('#hintBar').style.width = '100%'; $('#hint').classList.add('show');
@@ -1299,6 +2072,13 @@ art.addEventListener('pointerdown', e => {
   if (document.activeElement && document.activeElement !== document.body && document.activeElement.blur) document.activeElement.blur();   // a dropdown must not hold on to the first click
   const m = hit(e.clientX, e.clientY);
   if (e.button === 2 || e.ctrlKey) {            // right-click clears: a machine, or on empty space the ink
+    if (!m) for (const drum of [...ENG].reverse()) {
+      const pin = pegAt(drum,e.clientX,e.clientY);
+      if (!pin) continue;
+      drum.pegs = drum.pegs.slice(0,pin.index)+'0'+drum.pegs.slice(pin.index+1);
+      writeHash();
+      return;
+    }
     if (m) { uproot(m); if (hover === m) hover = null; } else paintBg();
     return;
   }
@@ -1307,15 +2087,43 @@ art.addEventListener('pointerdown', e => {
     m.flash = 1; m.labelAt = performance.now(); toast('Design picked up');
     return;
   }
+  if (!m) for (const drum of [...ENG].reverse()) {
+    const region = petalAt(drum,e.clientX,e.clientY);
+    if (region >= 0) {
+      const next = (+drum.petals[region]+1)%KIT.length;
+      drum.petals = drum.petals.slice(0,region)+next+drum.petals.slice(region+1);
+      toast(KIT[next]+' · the pen plays here on an outward turn');
+      writeHash(); return;
+    }
+    const pin = pegAt(drum,e.clientX,e.clientY);
+    if (!pin) continue;
+    const {index,row,step}=pin, height=(+drum.pegs[index]+1)%4;
+    drum.pegs=drum.pegs.slice(0,index)+height+drum.pegs.slice(index+1);
+    if (height && audible()) SYN[KIT[row]](AC.currentTime+.006,[0,.42,.64,.18][height],0,{height,arc:.25});
+    writeHash();
+    toast(KIT[row]+' · '+(step+1)+' · '+pegNames[height]);
+    return;
+  }
   art.setPointerCapture(e.pointerId);
   down = { x: e.clientX, y: e.clientY, moved: false, m };
   if (m) { grabbed = m; m.offx = m.hx - e.clientX; m.offy = m.hy - e.clientY; art.className = 'grabbing'; }
 });
 art.addEventListener('pointermove', e => {
   if (down && down.m && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5) down.moved = true;
-  if (grabbed) { lastInput = performance.now(); grabbed.hx = e.clientX + grabbed.offx; grabbed.hy = e.clientY + grabbed.offy; return; }
+  if (grabbed) {
+    lastInput = performance.now();
+    const box = field();
+    grabbed.hx = clamp(e.clientX + grabbed.offx, box.left, box.left + box.w);
+    grabbed.hy = clamp(e.clientY + grabbed.offy, box.top, box.top + box.h);
+    return;
+  }
   hover = hit(e.clientX, e.clientY);
   art.className = hover ? 'grab' : '';
+  const drum = ENG.find(m => pegAt(m,e.clientX,e.clientY));
+  const flower = ENG.find(m => petalAt(m,e.clientX,e.clientY)>=0);
+  if (!hover && flower) hover = flower;
+  art.style.cursor = flower || !hover && drum ? 'pointer' : '';
+  art.title = !hover && drum ? KIT[pegAt(drum,e.clientX,e.clientY).row] + ' · click for hit, accent, ghost, rest' : '';
 });
 art.addEventListener('pointerup', e => {
   const now = performance.now();
@@ -1323,13 +2131,13 @@ art.addEventListener('pointerup', e => {
   if (down && !down.moved && Math.hypot(e.clientX - down.x, e.clientY - down.y) <= 5) {
     if (down.m) {                               // re-gear an existing machine to the current design
       const m = down.m;
-      m.apply(D); m.flash = 1; m.labelAt = now;
+      m.apply(D); alignKit(m); m.flash = 1; m.labelAt = now;
       pulses.push({ x: m.x, y: m.y, r: 4, a: 1, col: colorAt(m.pal, m.hue) });
-      voteMood(); flourish(m, [0, 2, 4]);
+      voteMood(); audition(m);
     } else {
       const m = plant(e.clientX, e.clientY, D);
       if (m) {
-        m.flash = 1; m.labelAt = now; flourish(m, [0]);
+        m.flash = 1; m.labelAt = now; audition(m);
         if (!dirty) roll(false);                // untouched knobs: offer something fresh for the next one
       }
     }
@@ -1382,16 +2190,96 @@ function save() {
 }
 // Gardens: ready-made combinations of voices, mood and tempo, the same every time, for hearing how things sit together.
 const GARDENS = [
-  { name: 'Trio',      seed: 11, mood: 'Dusk',     voices: ['kalimba', 'bass', 'pad'], bpm: 76 },
-  { name: 'Full band', seed: 7,  mood: 'Dusk',     voices: VOICE_ORDER, bpm: 76 },
-  { name: 'Ambient',   seed: 23, mood: 'Tide',     voices: ['pad', 'bell', 'keys', 'bell'], bpm: 64 },
-  { name: 'Groove',    seed: 5,  mood: 'Lantern',  voices: ['drums', 'bass', 'keys', 'kalimba'], bpm: 84 },
-  { name: 'Music box', seed: 31, mood: 'Meadow',   voices: ['kalimba', 'bell', 'kalimba'], bpm: 72 },
-  { name: 'Mirrors',   seed: 42, mood: 'Drift',    voices: ['kalimba', 'keys', 'pad', 'bass'], sym: 3, bpm: 76 },
-  { name: 'Night',     seed: 17, mood: 'Nocturne', voices: ['pad', 'bass', 'bell', 'keys', 'drums'], bpm: 68 },
+  {name:'Three Bodies', hash:'#g=110.0.0.0.1.75~5.2.2.3.3.21.36.10.8.522.523.0.1.80i5i4i.2234021.174533.30000.4.1.0.p13041403~5.2.3.3.3.21.36.10.8.302.513.0.0.80i5i4i.2234021.174533.30000.4.1.0.p13041403~0.2.3.3.3.21.36.10.15.742.518.0.1.80i5i4i.2234021.174533.30000.32~1.2.1.1.2.87.6.10.23.522.523.0.1.32i8i4i.288000.174533.30000.8~2.2.1.1.3.83.14.8.18.302.513.0.0.48i8i4i.2234021.174533.30000.16~3.2.1.1.3.76.12.8.14.742.518.0.0.48i8i4i.2234021.174533.30000.24'},
+  { name:'Afterglow', seed:7, mood:'Dusk', bpm:76, voices:['bell'],
+    score:[[18,1,.85,0,0,.14,.5,.5,.15/TAU,0,4]] },
+  { name:'Bow Lines', seed:104, mood:'Tide', bpm:68, voices:['pad','pad'],
+    score:[[42,1,.81,.06,1,.26,.3,.51,.17,0,8],[28,1,.72,.12,-2,.19,.7,.51,.42,0,12]] },
+  { name:'Low Water', seed:178, mood:'Dusk', bpm:81, voices:['bass','pad','keys','kalimba'],
+    score:[[16,1,.9,.08,0,.26,.5,.58,.51,0,6],[36,1,.86,.07,2,.2,.5,.36,.58,0,12],
+      [30,1,.72,.08,-2,.18,.2,.52,.7,0,8],[18,1,.95,.07,2,.16,.8,.52,.16,0,6]] },
+  { name:'Parallax', seed:88, mood:'Lantern', bpm:89, kit:'Petals', voices:['drums','bass','pad','bell','keys'],
+    score:[[24,1,1.18,0,0,.18,.5,.6,.75,0,4],[32,1,.88,.07,1,.24,.19,.49,.24,0,6],
+      [48,1,.78,.09,-2,.205,.81,.48,.42,0,8],[24,1,.72,.07,2,.14,.35,.36,.28,-1,12],
+      [32,1,.68,.08,-1,.16,.65,.36,.42,1,8]] },
+  { name:'Petal Study', seed:63, mood:'Lantern', bpm:92, kit:'Petals',
+    voices:['drums','bass','keys','kalimba'],
+    score:[[24,1,.24,.07,0,.22,.5,.51,.75,0,4,0,9,120],[36,1,.81,.05,0,.24,.21,.54,.25,0,4],
+      [24,1,.69,.11,-2,.18,.8,.48,.13,0,8],[18,1,.81,.08,2,.13,.79,.68,.6,0,8]] },
+  { name:'After Hours', seed:63, mood:'Lantern', bpm:92, kit:'Breaks',
+    voices:['drums','bass','keys','kalimba'],
+    score:[[28,1,.83,.13,0,.22,.5,.51,.75,0,4],[36,1,.81,.05,0,.24,.21,.54,.25,0,4],
+      [24,1,.69,.11,-2,.18,.8,.48,.13,0,8],[18,1,.81,.08,2,.13,.79,.68,.6,0,8]] },
+  { name:'Drum Lab', seed:14, mood:'Dusk', bpm:90, kit:'Petals', voices:['drums'],
+    score:[[18,1,1.15,0,0,.26,.5,.51,.75,0,4]] },
+  { name:'Swallowtail', seed:871, bpm:88, mood:'Dusk',
+    voices:['kalimba','keys','bass','pad'],
+    score:[
+      [16,1,.97,.14,3,.19,.205,.48,.11,-1,4],
+      [20,1,.85,.16,-4,.21,.795,.48,.61,1,4],
+      [30,.75,.78,.07,3,.235,.5,.712,.97,0,5],
+      [24,.5,.75,.10,-3,.15,.5,.712,.36,0,8]
+    ] },
+  { name:'Counterflight', seed:871, bpm:88, mood:'Dusk',
+    voices:['kalimba','keys','bass','bell','pad'],
+    score:[
+      [16,1,.97,.14,3,.19,.205,.48,.11,-1,4,1],
+      [20,1,.85,.16,-4,.21,.795,.48,.61,1,4,2],
+      [30,.75,.78,.07,3,.235,.5,.49,.97,0,5],
+      [24,.5,.75,.10,-3,.13,.5,.45,.36,0,12,3],
+      [32,.5,.23,.08,1,.17,.5,.49,.7,0,16]
+    ] },
+  { name: 'Breath', hash: [
+    '#g=78.0.0.0.0.75',
+    '0.0.1.1.3.38.29.20.19.200.450.0.1.36i9i4i.5612628.551769.55555',
+    '0.0.1.1.3.38.29.0.19.800.450.0.0.36i9i4i.5601256.3701599.55746',
+    '2.0.1.1.1.73.0.10.28.500.430.0.0.28i9i4i.263701.593651.24673',
+    '1.0.1.1.2.70.0.10.23.500.780.0.0.24i9i4i.5807830.3170553.27354'
+  ].join('~') },
+  { name: 'Euclid in E', hash: [
+    '#g=68.0.0.0.0.95.1777778.1',
+    '0.4.1.1.3.52.0.10.12.600.740.0.0.40i12i5i.502655.0.30000',
+    '0.4.1.1.3.81.0.10.16.100.740.0.1.30i12i5i.3392920.0.30000',
+    '0.4.1.1.5.95.0.10.20.280.313.0.0.24i12i5i.157080.0.30000',
+    '2.4.1.1.2.79.14.16.26.815.430.0.1.47i12i5i.188496.314159.36000'
+  ].join('~') },
+  { name: 'The Return', hash: [
+    '#g=78.0.0.0.0.85.1777778',
+    '0.4.1.1.1.61.0.10.24.530.720.0.0.40i12i5i.188496.314159.30000',
+    '0.4.1.1.1.85.0.10.18.230.320.0.1.30i12i5i.188496.314159.30000',
+    '0.4.1.1.3.95.0.10.12.230.720.0.0.24i12i5i.188496.314159.30000',
+    '2.4.1.1.3.88.15.17.28.815.490.0.1.48i12i5i.0.314159.30000'
+  ].join('~') },
+  // Each row gives teeth, pace, pen, wobble, spin, radius, x, y and initial bearing in turns.
+  { name: 'One Tooth', seed: 73, mood: 'Nocturne', bpm: 74,
+    voices: ['kalimba', 'kalimba', 'bass', 'pad'],
+    score: [[18,1,0.95,0,0,0.18,0.26,0.41,0.08],
+            [17,2,0.95,0,0,0.17,0.74,0.41,0.08],
+            [48,1,0.76,0.13,-3,0.24,0.32,0.7,0.22],
+            [56,1,0.88,0.19,-8,0.29,0.5,0.44,0]] },
+  { name: 'Five / Seven', seed: 39, mood: 'Meadow', bpm: 81,
+    voices: ['kalimba', 'kalimba', 'bass', 'pad', 'bell'],
+    score: [[21,1,0.81,0,0,0.19,0.24,0.39,0.2],
+            [15,1,0.76,0,0,0.12,0.76,0.35,0.67],
+            [35,1,0.71,0.19,1,0.25,0.72,0.69,0.17],
+            [42,1,0.89,0.1,9,0.28,0.49,0.5,0],
+            [30,0.5,0.87,0.15,-4,0.14,0.24,0.73,0.4]] },
+  { name: 'Refractions', seed: 39, mood: 'Meadow', bpm: 78,
+    voices: ['kalimba', 'bell', 'bass', 'pad', 'keys'],
+    score: [[21,2,0.81,0.1,2,0.19,0.24,0.39,0.2],
+            [15,1,0.74,0.16,-3,0.15,0.76,0.35,0.65],
+            [35,1,0.71,0.19,1,0.25,0.72,0.69,0.17],
+            [42,1,0.89,0.1,6,0.28,0.49,0.5,0],
+            [30,1,0.87,0.15,-4,0.16,0.24,0.73,0.4]] },
   { name: 'Surprise' },
 ];
 function loadGarden(g) {
+  if (g.hash) {
+    decodeGarden(g.hash);
+    roll(false); restart(); toast(g.name);
+    return;
+  }
+  pinLayout(0); setResonance(false);
   if (!g.voices) {                              // Surprise: a different band every time
     seedRandom(Date.now());
     const n = randInt(3, 6), voices = [pick([...MELODIC])];
@@ -1402,14 +2290,39 @@ function loadGarden(g) {
   motes.length = 0; GAME.seeds = 0; paintBg();
   D.ring = RINGS.find(r => moodOfRing(r).name === g.mood) || D.ring;
   setBpm(g.bpm); $('#tempo').value = g.bpm;
-  for (const v of g.voices) {
-    roll(false); D.voice = v; voiceDefaults(true); if (g.sym) D.sym = g.sym;
+  for (const [i, v] of g.voices.entries()) {
+    if (g.score) {
+      const [teeth, pace, pen, wobble, spin, size, x, y, bearing, wing, period, thread, inner, ring] = g.score[i];
+      const gears = [teeth, inner || 8, 4].map(teeth => ({ teeth, out: false }));
+      const e = plant(x * W, y * H, { voice: v, ring: ring || D.ring, gears, count: inner ? 2 : 1, pace, pen, wobble, spin, size, sym: 1, wing, period, thread,
+        petals: v === 'drums' && g.kit === 'Petals' ? PETALS : null,
+        pegs: v === 'drums' && BEATS[g.kit] ? BEATS[g.kit].join('') : null, lean: g.kit === 'Breaks' ? 14 : 0 }, true);
+      e.rot0 = e.rot = TAU * bearing;
+      continue;
+    }
+    roll(false, true);
+    D.voice = v; voiceDefaults(true);
     const [x, y] = bestSpot(); plant(x, y, D, true);
   }
   roll(false); voteMood(true); hud();
+  restart();
+  if (ENG.some(e => e.petals && !e.dying)) return toast('Tap an arc to change its drum · inward turns play hats');
+  if (g.voices.includes('drums')) return toast('Tap rings · kick, snare, hat, rim, shaker from centre out');
   toast(`${g.name} · ${M.name} · ${g.voices.map(v => VOICES[v].name).join(', ')}`);
 }
-$('#gardenSel').innerHTML = '<option value="">Seed Garden</option>' + GARDENS.map((g, i) => `<option value="${i}">${g.name}</option>`).join('');
+const collections = {
+  Compositions: ['Three Bodies','Low Water','Swallowtail','Petal Study','Parallax'],
+  Studies: ['Afterglow','Bow Lines','Drum Lab','Breath','Five / Seven','Euclid in E','One Tooth'],
+  Experiments: ['Counterflight','The Return','Refractions','After Hours','Surprise']
+};
+const gardenMenu = $('#gardenSel');
+gardenMenu.replaceChildren(new Option('Seed Garden',''));
+for (const [label,names] of Object.entries(collections)) {
+  const group = document.createElement('optgroup');
+  group.label = label;
+  for (const name of names) group.append(new Option(name,GARDENS.findIndex(g => g.name === name)));
+  gardenMenu.append(group);
+}
 $('#gardenSel').onchange = e => {
   const i = e.target.value;
   e.target.value = ''; e.target.blur();          // back to the placeholder, so the same garden can be picked again
@@ -1417,7 +2330,7 @@ $('#gardenSel').onchange = e => {
 };
 
 // mixer panel: per-voice volume by ear
-const MIX_NAMES = { kalimba: 'Kalimba', bell: 'Bells', keys: 'Keys', bass: 'Bass', pad: 'Pad', drums: 'Drums', fx: 'Seed chimes', reverb: 'Reverb' };
+const MIX_NAMES = { kalimba: 'Marimba', bell: 'Glass', keys: 'Felt keys', bass: 'Upright', pad: 'Strings', drums: 'Drums', fx: 'Seed chimes', reverb: 'Reverb' };
 function mixSync() {
   for (const k of Object.keys(LEVEL)) { $('#mx_' + k).value = Math.round(LEVEL[k] * 100); $('#mv_' + k).textContent = Math.round(LEVEL[k] * 100) + '%'; }
 }
@@ -1431,10 +2344,14 @@ mixSync();
 // The garden is written into the address bar as #g=..., so the link itself is the save file.
 // settings ~ machine ~ machine ...; every field is a small whole number, joined with dots.
 function encodeGarden() {
+  const box = field();
   const head = [S.bpm, mod(SHIFT, RINGS.length), S.theme === 'paper' ? 1 : 0, S.journey ? 1 : 0, S.rain ? 1 : 0, S.memory];
-  const ms = ENG.filter(e => !e.dying).map(e => [VOICE_ORDER.indexOf(e.voice), RINGS.indexOf(e.cfg.ring), e.cfg.count, e.sym, PACES.indexOf(e.hpb),
-    Math.round(e.p0 * 100), Math.round(e.pAmp * 100), e.spin + 10, Math.round(e.sizeF * 100), Math.round(e.hx / W * 1000), Math.round(e.hy / H * 1000),
-    e.note.root, e.palIx, e.cfg.gears.map(g => g.teeth + (g.out ? 'o' : 'i')).join('')].join('.'));
+  if (S.aspect || S.resonate) head.push(Math.round(S.aspect * 1e6));
+  if (S.resonate) head.push(1);
+  const ms = ENG.filter(e => !e.dying).map(e => [VOICE_ORDER.indexOf(e.voice), RINGS.indexOf(e.cfg.ring), e.cfg.count, e.sym, PACES.indexOf(e.pace),
+    Math.round(e.p0 * 100), Math.round(e.pAmp * 100), e.spin + 10, Math.round(e.sizeF * 100), Math.round((e.hx - box.left) / box.w * 1000), Math.round((e.hy - box.top) / box.h * 1000),
+    0, e.palIx, e.cfg.gears.map(g => g.teeth + (g.out ? 'o' : 'i')).join(''),
+    ...[e.rot0, e.phase0, e.penRate].map(v => Math.round(v * 1e6)), ...(e.petals ? [e.period,e.wing+1,e.thread,"p"+e.petals] : e.pegs ? [e.period,e.wing+1,e.thread,e.pegs,e.lean] : e.wing || e.thread ? [e.period, e.wing + 1, e.thread] : e.period ? [e.period] : [])].join('.'));
   return '#g=' + [head.join('.'), ...ms].join('~');
 }
 function decodeGarden(hash) {
@@ -1444,10 +2361,12 @@ function decodeGarden(hash) {
   const designs = [];
   for (const p of parts.slice(1, 11)) {
     const f = p.split('.'), n = f.slice(0, 13).map(Number), gears = [...(f[13] || '').matchAll(/(\d+)([io])/g)].map(g => ({ teeth: int(+g[1], 3, 200, 12), out: g[2] === 'o' }));
-    if (f.length < 14 || gears.length < 3 || n.some(v => !Number.isFinite(v))) continue;
+    const phases = f.slice(14, 17).map(Number);
+    if (phases.length !== 3 || !phases.every(Number.isFinite) || gears.length < 3 || !n.every(Number.isFinite)) return false;
     designs.push({ d: { voice: VOICE_ORDER[int(n[0], 0, 5, 0)], ring: RINGS[int(n[1], 0, RINGS.length - 1, 0)], count: int(n[2], 1, 3, 1), sym: int(n[3], 1, 3, 1),
       pace: PACES[int(n[4], 0, PACES.length - 1, 3)], pen: int(n[5], 5, 145, 80) / 100, wobble: int(n[6], 0, 40, 20) / 100, spin: int(n[7], 0, 20, 10) - 10,
-      size: int(n[8], 8, 32, 18) / 100, gears: gears.slice(0, 3) }, x: int(n[9], 0, 1000, 500) / 1000, y: int(n[10], 0, 1000, 500) / 1000, root: int(n[11], 0, 4, 0), pal: int(n[12], 0, 1, 0) });
+      size: int(n[8], 8, 32, 18) / 100, gears: gears.slice(0, 3), petals: /^p[0-4]{8}$/.test(f[20]) ? f[20].slice(1) : null, pegs: /^[0-3]{80}$/.test(f[20]) ? f[20] : null, lean: int(+f[21],0,33,0),
+      wing: int(+f[18], 0, 2, 1) - 1, thread: int(+f[19], 0, 3, 0), period: PERIODS.includes(+f[17]) ? +f[17] : 0 }, phases, x: int(n[9], 0, 1000, 500) / 1000, y: int(n[10], 0, 1000, 500) / 1000, pal: int(n[12], 0, 1, 0) });
   }
   for (const e of ENG) { e.stopDrone(); e.dying = true; e.env = Math.min(e.env, 0.2); }
   motes.length = 0; GAME.seeds = 0;
@@ -1457,9 +2376,17 @@ function decodeGarden(hash) {
   if ((h[4] !== 0) !== S.rain) toggleRain();
   S.memory = int(h[5], 0, 100, 75); $('#mem').value = S.memory;
   setBpm(int(h[0], 50, 110, 76)); $('#tempo').value = S.bpm;
+  setResonance(h[7] === 1);
+  pinLayout(h[6] ? int(h[6], 100000, 10000000, 0) / 1e6 : 0);
+  const box = field();
   for (const g of designs) {
-    const e = plant(g.x * W, g.y * H, g.d, true);
-    if (e) { e.note.root = g.root; e.palIx = g.pal; e.setPal(); }
+    const e = plant(box.left + g.x * box.w, box.top + g.y * box.h, g.d, true);
+    if (e) {
+      e.palIx = g.pal; e.setPal();
+      e.rot = e.rot0 = g.phases[0] / 1e6;
+      e.penPh = e.phase0 = g.phases[1] / 1e6;
+      e.penRate = clamp(g.phases[2] / 1e6, 0.015, 0.06);
+    }
   }
   syncTop(); voteMood(true); hud();
   return true;
@@ -1508,7 +2435,8 @@ addEventListener('keydown', e => {
   else if (k >= '1' && k <= '6' && hover) {     // quick voice change on the machine under the pointer
     const v = VOICE_ORDER[+k - 1];
     if (v !== 'pad') hover.stopDrone();
-    hover.voice = v; hover.G = geometry(hover.cfg, shapeOf(v)); hover.fit(); hover.measure(); hover.flash = 1; hover.labelAt = performance.now(); flourish(hover, [0, 4]);
+    if (v !== 'drums') hover.petals = hover.pegs = null;
+    hover.voice = v; hover.G = geometry(hover.cfg, hover.petals ? null : shapeOf(v)); hover.fit(); hover.measure(); hover.flash = 1; hover.labelAt = performance.now(); audition(hover);
   }
 });
 document.addEventListener('visibilitychange', setMaster);
@@ -1523,7 +2451,7 @@ for (const sel of document.querySelectorAll('select')) {
   const wrap = document.createElement('span'), btn = document.createElement('button'), list = document.createElement('div');
   wrap.className = 'dd' + (sel.closest('#bar') ? ' up' : ''); list.className = 'ddList'; btn.title = sel.title; btn.type = 'button';
   sel.parentNode.insertBefore(wrap, sel); wrap.append(btn, list, sel);
-  const sync = () => { const o = sel.options[sel.selectedIndex]; btn.textContent = o ? o.textContent : ''; };
+  const sync = () => { btn.disabled = sel.disabled; const o = sel.options[sel.selectedIndex]; btn.textContent = o ? o.textContent : ''; };
   btn.addEventListener('click', e => {
     e.preventDefault(); interacted();
     const open = !wrap.classList.contains('open');
@@ -1532,6 +2460,11 @@ for (const sel of document.querySelectorAll('select')) {
     list.innerHTML = '';
     for (const o of sel.options) {
       if (o.value === '') continue;                 // a placeholder is a label, not a choice
+      if (o.parentElement.tagName === 'OPTGROUP' && o === o.parentElement.firstElementChild) {
+        const heading = document.createElement('strong');
+        heading.textContent = o.parentElement.label;
+        list.append(heading);
+      }
       const it = document.createElement('div');
       it.textContent = o.textContent; it.dataset.v = o.value; if (o.selected) it.className = 'sel';
       list.append(it);
@@ -1559,6 +2492,10 @@ addEventListener('keydown', e => { if (e.key === 'Escape') closeMenus(); });
 resize();
 let fromLink = false;
 try { fromLink = decodeGarden(location.hash); } catch (err) { fromLink = false; }
+if (!fromLink && Q.has('garden')) {
+  const garden = GARDENS.find(g => g.name === Q.get('garden'));
+  if (garden) { loadGarden(garden); fromLink = true; }
+}
 if (!fromLink) for (let i = 0; i < 3; i++) { roll(false); const [x, y] = bestSpot(); plant(x, y, D, true); }   // a starter trio: kalimba, bass, pad
 roll(false);
 started = true;

@@ -2,11 +2,13 @@
 // Orbitals listening rig. Plays a repeatable garden in headless Chrome, records the mix and one stem per voice,
 // logs every note, then measures it all and writes a report (report.png / report.html / report.json).
 //   node tools/listen.js [--name run1] [--seed 7] [--seconds 45] [--band full|trio] [--ring 96] [--bpm 76]
-//                        [--preset "Full band"] [--journey] [--mix "drums=150 bass=120"] [--js "D.sym=3"] [--file path/to/index.html]
+//                        [--preset "Parallax"] [--journey] [--mix "drums=150 bass=120"] [--js "D.sym=3"] [--file path/to/index.html]
 const puppeteer = require('puppeteer-core'), fs = require('fs'), path = require('path'), { execFileSync, spawnSync } = require('child_process');
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i < 0 ? d : (process.argv[i + 1] && !process.argv[i + 1].startsWith('--') ? process.argv[i + 1] : true); };
 const ROOT = path.resolve(__dirname, '..'), FILE = path.resolve(arg('file', path.join(ROOT, 'index.html')));
 const SEED = +arg('seed', 7), SECONDS = +arg('seconds', 45), BAND = arg('band', 'full'), PRESET = arg('preset', ''), NAME = arg('name', PRESET ? PRESET.toLowerCase().replace(/\W+/g, '-') : `seed${SEED}-${BAND}`);
+const GARDEN = arg('garden', '');
+if (GARDEN && !/^#g=[a-z0-9.~]+$/.test(GARDEN)) throw Error('Expected a #g= garden fragment');
 const OUT = path.join(__dirname, 'out', NAME), sleep = ms => new Promise(r => setTimeout(r, ms));
 const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const VOICES = ['kalimba', 'bell', 'keys', 'bass', 'pad', 'drums', 'fx'];
@@ -19,7 +21,7 @@ async function record() {
   const page = await browser.newPage(), errors = [];
   await page.setViewport({ width: 1280, height: 720, deviceScaleFactor: 1 });
   page.on('pageerror', e => errors.push(e.message));
-  await page.goto(`file://${FILE}?dev&seed=${SEED}`);
+  await page.goto(`file://${FILE}?dev&seed=${SEED}${GARDEN}`);
   await page.evaluate((band, journey, ring, bpm, mix, js, preset) => {
     S.journey = journey; hud();
     if (bpm) { setBpm(bpm); $('#tempo').value = bpm; }
@@ -28,7 +30,7 @@ async function record() {
     else if (band === 'full') for (let i = 0; i < 3; i++) { const [x, y] = bestSpot(); plant(x, y, D, true); roll(false); }
     for (const kv of (mix || '').split(/\s+/).filter(Boolean)) { const [k, v] = kv.split('='); if (k in LEVEL) setLevel(k, v / 100); }
     if (js) (0, eval)(js);
-  }, BAND, arg('journey', false) === true, +arg('ring', 0), +arg('bpm', 0), arg('mix', ''), arg('js', ''), PRESET);
+  }, GARDEN ? 'garden' : BAND, arg('journey', false) === true, +arg('ring', 0), +arg('bpm', 0), arg('mix', ''), arg('js', ''), PRESET);
   await page.mouse.click(640, 400);                              // "click to begin": starts the audio
   await page.evaluate(() => new Promise(res => {
     const R = window.__R = {}; let left = 0;
@@ -60,7 +62,7 @@ async function record() {
   await browser.close();
   for (const [k, b64] of Object.entries(data.audio)) fs.writeFileSync(path.join(OUT, k + '.webm'), Buffer.from(b64, 'base64'));
   fs.writeFileSync(path.join(OUT, 'notes.json'), JSON.stringify(data.notes));
-  return { notes: data.notes, meta: { ...data.meta, seed: SEED, seconds: SECONDS, band: BAND, errors } };
+  return { notes: data.notes, meta: { ...data.meta, seed: SEED, seconds: SECONDS, band: GARDEN ? 'garden' : BAND, errors } };
 }
 
 const ff = (args) => spawnSync('ffmpeg', ['-hide_banner', '-nostats', ...args], { encoding: 'utf8', maxBuffer: 1 << 26 }).stderr;
@@ -158,6 +160,10 @@ async function report(R, notes, meta) {
 
 (async () => {
   const { notes, meta } = await record();
+  if (meta.errors.length) {
+    console.error('Page errors during recording', [...new Set(meta.errors)]);
+    process.exitCode = 1;
+  }
   const R = analyse(notes, meta);
   await report(R, notes, meta);
   const pad = (s, n) => String(s ?? '–').padEnd(n);
