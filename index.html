@@ -101,6 +101,7 @@
   body.tracing #over { pointer-events:auto; cursor:grab; touch-action:none; }
   body.tracing #over:active { cursor:grabbing; }
   #traceUI { color:#efefff; z-index:4; }
+  #traceUI #hear { display:inline-block;max-width:165px;background:#302a51;color:#eeeaff;min-height:34px; }
   #traceUI button:disabled { opacity:.5; }
   :root { --panel:rgba(17,15,29,.94);--edge:#ffffff21;--accent:#b6acff;--live:#84efcd;--muted:#b1abc7;--bottom:max(14px,env(safe-area-inset-bottom)); }
   body.paper { --panel:#fffaf0f5;--edge:#26183b26;--accent:#5740b5;--live:#076854;--muted:#695d73; }
@@ -410,6 +411,10 @@
   <button id="backGarden">← Garden</button>
   <button id="traceMode" title="Switch between a timeline and a loop">Timeline</button>
   <select id="traceSpan" aria-label="History length"><option value="8">8 beats</option><option value="16">16 beats</option><option value="32">32 beats</option><option value="64">64 beats</option></select>
+  <select id="hear" aria-label="Listen to a layer">
+    <option value="full">Full mix</option><option value="pens">Instruments</option>
+    <option value="pairs">Pair resonance</option><option value="triples">Triple resonance</option>
+  </select>
   <button id="traceFocus">Moving only</button><button id="traceNotes" class="on">Notes</button>
   <button id="traceOut" aria-label="Zoom out">−</button><button id="traceIn" aria-label="Zoom in">+</button>
   <button id="traceReset">Reset view</button><button id="tracePause">Pause</button><button id="traceLink">Share</button>
@@ -653,6 +658,18 @@ const at = (beat, fn) => vq.push({ due: performance.now() + (beat - beatPos) * s
 // ---------- audio ----------
 let master, bus, revIn, revOut, dlyIn, delayNode, rainGain, NOISE, DRIVE;
 const RAIN = 0.055;                // a bed under the music, well below the hats
+// Each source feeds the unchanged mixer and one dry listening tap.
+// Crossfade at the outputs so switching layers preserves ringing notes
+// and shared effects cannot leak into the isolated layer.
+const taps={pens:{},pairs:{},triples:{}}, monitor={};
+function monitorLayer(immediate=false) {
+  const selected=trace.on ? trace.layer : 'full';
+  for(const [name,node] of Object.entries(monitor)) {
+    const value=name===selected ? 1 : 0;
+    if(immediate) node.gain.value=value;
+    else node.gain.setTargetAtTime(value,AC.currentTime,.018);
+  }
+}
 const STRIP = {}, DRY = {};       // STRIP: each voice's input (its volume lives here); DRY: its dry output, tapped for stem recordings
 // [dry, reverb send, delay send] per voice. LEVEL is the mixer panel's multiplier on top (1 = as designed).
 const MIX = {
@@ -662,6 +679,8 @@ const MIX = {
 const LEVEL = { kalimba: 1, bell: 1, keys: 1, bass: 1, pad: 1, drums: 1, fx: 1, reverb: 1 };
 function setLevel(k, v) {
   LEVEL[k] = v;
+  if(AC && k!=='reverb') for(const layer of Object.values(taps))
+    layer[k].gain.setTargetAtTime(v*MIX[k][0]*.8,AC.currentTime,.05);
   if (AC) (k === 'reverb' ? revOut.gain : STRIP[k].gain).setTargetAtTime(k === 'reverb' ? 0.5 * v : v, AC.currentTime, 0.05);
 }
 function initAudio() {
@@ -680,7 +699,12 @@ function initAudio() {
   });
   comp.connect(safety); safety.connect(master);
   const tone = AC.createBiquadFilter(); tone.type = 'lowpass'; tone.frequency.value = 8500; tone.connect(comp);   // tape warmth
-  bus = AC.createGain(); bus.gain.value = 0.8; bus.connect(tone);
+  for(const key of ['full',...Object.keys(taps)]) {
+    monitor[key]=AC.createGain();
+    monitor[key].connect(tone);
+  }
+  monitorLayer(true);
+  bus = AC.createGain(); bus.gain.value = 0.8; bus.connect(monitor.full);
 
   // reverb: a generated hall
   const len = sr * 2.4 | 0, ir = AC.createBuffer(2, len, sr);
@@ -691,7 +715,7 @@ function initAudio() {
   revIn = AC.createBiquadFilter(); revIn.type = 'highpass'; revIn.frequency.value = 250;
   const conv = AC.createConvolver(); conv.buffer = ir;
   const rg = revOut = AC.createGain(); rg.gain.value = 0.5 * LEVEL.reverb;
-  revIn.connect(conv); conv.connect(rg); rg.connect(tone);
+  revIn.connect(conv); conv.connect(rg); rg.connect(monitor.full);
 
   // delay: dotted eighth, locked to tempo
   dlyIn = AC.createGain();
@@ -699,7 +723,7 @@ function initAudio() {
   const fb = AC.createGain(); fb.gain.value = 0.24;
   const dlp = AC.createBiquadFilter(); dlp.type = 'lowpass'; dlp.frequency.value = 2200;
   const d2r = AC.createGain(); d2r.gain.value = 0.3;
-  dlyIn.connect(delayNode); delayNode.connect(dlp); dlp.connect(fb); fb.connect(delayNode); dlp.connect(tone); dlp.connect(d2r); d2r.connect(revIn);
+  dlyIn.connect(delayNode); delayNode.connect(dlp); dlp.connect(fb); fb.connect(delayNode); dlp.connect(monitor.full); dlp.connect(d2r); d2r.connect(revIn);
 
   // one mixer strip per voice
   for (const [k, [dry, rv, dl]] of Object.entries(MIX)) {
@@ -707,6 +731,11 @@ function initAudio() {
     inp.gain.value = LEVEL[k]; a.gain.value = dry; b.gain.value = rv; c.gain.value = dl; DRY[k] = a;
     inp.connect(a); a.connect(bus); inp.connect(b); b.connect(revIn); inp.connect(c); c.connect(dlyIn);
     STRIP[k] = inp;
+    for(const [name,layer] of Object.entries(taps)) {
+      layer[k]=AC.createGain();
+      layer[k].gain.value=LEVEL[k]*dry*.8;
+      layer[k].connect(monitor[name]);
+    }
   }
 
   DRIVE = new Float32Array(1024); for (let i = 0; i < 1024; i++) DRIVE[i] = Math.tanh((i / 511.5 - 1) * 2.6);
@@ -723,15 +752,15 @@ function initAudio() {
   const hp = AC.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 900;
   const rlp = AC.createBiquadFilter(); rlp.type = 'lowpass'; rlp.frequency.value = 3800;
   rainGain = AC.createGain(); rainGain.gain.value = S.rain ? RAIN : 0;
-  rs.connect(hp); hp.connect(rlp); rlp.connect(rainGain); rainGain.connect(tone); rs.start();
+  rs.connect(hp); hp.connect(rlp); rlp.connect(rainGain); rainGain.connect(monitor.full); rs.start();
 }
 function setMaster() {
   if (!AC) return;
   master.gain.setTargetAtTime(S.sound && !S.paused && !document.hidden ? 1.1 : 0, AC.currentTime, 0.06);
 }
 
-function chan(strip, pan) {
-  const p = AC.createStereoPanner(); p.pan.value = clamp(pan, -0.8, 0.8); p.connect(STRIP[strip]); return p;
+function chan(strip, pan, layer='pens') {
+  const p = AC.createStereoPanner(); p.pan.value = clamp(pan, -0.8, 0.8); p.connect(STRIP[strip]); p.connect(taps[layer][strip]); return p;
 }
 function envGain(t, a, peak, dec, dest) {
   const g = AC.createGain();
@@ -1223,7 +1252,7 @@ function listenKit(e) {
         let gap = 1;
         while (gap < 16 && e.pegs[row*16 + (step+gap)%16] === '0') gap++;
         const arc = clamp((pegAngle(step+gap,e.lean)-pegAngle(step,e.lean))/Math.PI,0,1);
-        e.attacks.push(beat);
+        e.attacks.push({beat});
         SYN[sound](when(beat),vel,pan,{...motion,step,row,edge:1-motion.reach,arc,height});
         at(beat, () => {
           if (!e.pegs || e.dying) return;
@@ -1649,20 +1678,21 @@ function trackTriangles(moving) {
     a.triangles.push(trio); b.triangles.push(trio); c.triangles.push(trio);
   }
 }
-function soundTriangles(e,beat,time,hz,level) {
+function soundTriangles(e,beat,time,hz,level,attack) {
   // Both directions share a lower octave. The fifth above it moves
   // up one octave for positive area. Bound the mix across all triples.
   let positive=0,negative=0,pan=0;
   for(const trio of e.triangles) {
     const area=triangleAt(trio,beat);
     if(!area) continue;
+    attack.triples.push([trio.a.born,trio.b.born,trio.c.born]);
     const weight=Math.abs(area);
     if(area>0) positive+=weight; else negative+=weight;
     for(const p of [trio.a,trio.b,trio.c]) pan+=weight*(2*centreAt(p,beat).x/W-1)/3;
   }
   const sum=positive+negative;
   if(!sum) return;
-  const out=chan(e.voice,pan/sum);
+  const out=chan(e.voice,pan/sum,'triples');
   const gain=.059*level, decay=4+2*sum/(1+sum);
   ringMode(out,time,hz/2,gain*.65,.15,decay);
   ringMode(out,time,hz*1.5,gain*positive/sum,.19,decay);
@@ -1684,7 +1714,7 @@ function trackWindings(rings) {
     a.resonators.push(pair); b.resonators.push(pair);
   }
 }
-function soundWinding(e,beat,time,midi,level) {
+function soundWinding(e,beat,time,midi,level,attack) {
   const sends=[];
   let total=0;
   for(const pair of e.resonators) {
@@ -1692,15 +1722,16 @@ function soundWinding(e,beat,time,midi,level) {
     const turns=windingAt(pair,beat);
     const weight=Math.min(1,Math.abs(turns));
     if(weight<.001) continue;
+    attack.pairs.push(other.born);
     sends.push({other,weight,turns});
     total+=weight;
   }
   // Share a bounded amount of energy among the receivers. The played
   // fundamental survives in both directions, with opposite octave colours.
   const hz=mtof(midi);
-  if(e.triangles.length) soundTriangles(e,beat,time,hz,level);
+  if(e.triangles.length) soundTriangles(e,beat,time,hz,level,attack);
   for(const {other,weight,turns} of sends) {
-    const out=chan(other.voice,2*centreAt(other,beat).x/W-1);
+    const out=chan(other.voice,2*centreAt(other,beat).x/W-1,'pairs');
     const gain=.084*level*weight/Math.max(1,total);
     const decay=1.6+3.4*weight;
     ringMode(out,time,hz,gain,.065,decay);
@@ -2226,7 +2257,7 @@ class Machine {
       const b2 = beat + 0.75;
       if (!o.weave && MELODIC.has(o.voice) && o.env > 0.5) {
         if (audible()) {
-          o.attacks.push(b2);
+          o.attacks.push({beat:b2});
           play(o.voice, fold(midi, ECHO_LO[o.voice], 24), when(b2), vel * 0.5, (o.x / W) * 2 - 1);
         }
         const col = colorAt(this.pal, this.hue), dur = (b2 - beat) * spb() * 1000;
@@ -2246,10 +2277,11 @@ class Machine {
       // Two pens striking the same string together make one attack. Both still light up.
       if (time === null || played.has(key)) continue;
       played.add(key);
-      this.attacks.push(beat);
+      const attack={beat,pairs:[],triples:[]};
+      this.attacks.push(attack);
       const level = hit.tooth ? vel * (this.weave.leaves ? 1 : .83 ** hit.tooth.row) / Math.sqrt(1+.4*(hits.length-1)) : vel * (c ? 0.36 : 1) / Math.sqrt(1 + 0.23 * (hits.length - 1));
       const pan = 2 * (centreAt(this,beat).x + hit.x * this.scale) / W - 1;
-      if (!drum && this.resonators.length && STRIP[this.voice]) soundWinding(this,beat,time,key,level);
+      if (!drum && this.resonators.length && STRIP[this.voice]) soundWinding(this,beat,time,key,level,attack);
       if (drum) {
         const edge = this.petals ? Math.abs(Math.sin(4*Math.atan2(hit.y,hit.x))) : drumEdge(hit);
         SYN[key](time, level * (1 - 0.34 * edge), pan, { ...motion, edge, ...(this.petals && {outer, petal, height: outer ? 2 : 1}) });
@@ -2926,7 +2958,7 @@ function drawOverlay(dt, now) {
 
 // Store the centre in field units. Lookahead schedules attacks before the
 // carrier reaches them, so only commit a bead once the clock has caught up.
-const trace = {on:false,loop:false,span:[8,16,32,64].includes(+Q.get('span')) ? +Q.get('span') : 32,
+const trace = {on:false,loop:false,layer:Object.hasOwn(taps,Q.get('hear')) ? Q.get('hear') : 'full',span:[8,16,32,64].includes(+Q.get('span')) ? +Q.get('span') : 32,
   moving:Q.get('focus')!=='all',notes:true,yaw:0,tilt:.23,zoom:1};
 const strandColors=['#62e2fa','#ffbd67','#fa79ba','#97efa6','#b190ff','#fd856c','#81a6ff'];
 function sampleTrails() {
@@ -2940,10 +2972,10 @@ function sampleTrails() {
     const start=e.trail.length ? e.trail.at(-1).beat+1/32 : Math.max(0,beatPos-dBeat);
     for(let b=Math.max(start,beatPos-64); b<=beatPos; b+=1/32) e.trail.push(add(b));
     for(let i=e.attacks.length-1;i>=0;i--) {
-      const b=e.attacks[i];
+      const attack=e.attacks[i], b=attack.beat;
       if(b>beatPos) continue;
       e.attacks.splice(i,1);
-      e.beads.push(add(b));
+      e.beads.push({...attack,...add(b)});
     }
     for(const list of [e.trail,e.beads]) {
       let i=0;
@@ -2952,18 +2984,29 @@ function sampleTrails() {
     }
   }
 }
+function syncListening() {
+  const count=ENG.filter(e=>!e.dying && e.weave?.orbit).length;
+  const select=$('#hear');
+  select.querySelector('[value=pairs]').disabled=count<2;
+  select.querySelector('[value=triples]').disabled=count<3;
+  if(!trace.on || select.querySelector('[value='+trace.layer+']').disabled) trace.layer='full';
+  select.value=trace.layer;
+  monitorLayer();
+}
+$('#hear').onchange=e=>{trace.layer=e.target.value;traceView(true);e.target.blur();};
 function traceView(on,loop=trace.loop) {
   closeControls(); document.body.classList.remove('covered');
   trace.on=on; trace.loop=loop;
   document.body.classList.toggle('tracing',on); fitStage();
   $('#traceMode').textContent=loop?'Loop':'Timeline';
-  $('#traceSpan').value=trace.span; syncMenus();
+  syncListening(); $('#traceSpan').value=trace.span; syncMenus();
   const url=new URL(location.href);
-  for(const key of ['view','span','focus']) url.searchParams.delete(key);
+  for(const key of ['view','span','focus','hear']) url.searchParams.delete(key);
   if(on) {
     url.searchParams.set('view',loop?'loop':'history');
     if(trace.span!==32) url.searchParams.set('span',trace.span);
     if(!trace.moving) url.searchParams.set('focus','all');
+    if(trace.layer!=='full') url.searchParams.set('hear',trace.layer);
   }
   history.replaceState(null,'',url);
 }
@@ -3017,6 +3060,26 @@ function drawTrace() {
     c.beginPath();c.arc(p.x,p.y,r,0,TAU);c.fillStyle=color;c.fill();
   }
   const segments=[],from=beatPos-span;
+  const isolated=trace.layer==='pairs'||trace.layer==='triples';
+  const byId=new Map(shown.map(e=>[e.born,e]));
+  let strikes=0;
+  // Draw each sounding relationship on the time slice where it was struck.
+  function connection(p,ids,color) {
+    const opacity=.8*(1-(beatPos-p.beat)/1.5);
+    if(opacity<=0) return;
+    const points=ids.map(id=>{
+      const m=byId.get(id);
+      if(!m?.trail.length) return null;
+      const sample=m.trail.at(-1-Math.round((m.trail.at(-1).beat-p.beat)*32));
+      return sample && project({...sample,beat:p.beat});
+    });
+    if(points.some(q=>!q)) return;
+    c.save(); c.globalAlpha=opacity; c.strokeStyle=color; c.lineWidth=1.8;
+    c.beginPath(); c.moveTo(points[0].x,points[0].y);
+    for(const q of points.slice(1)) c.lineTo(q.x,q.y);
+    if(points.length===3) { c.closePath(); c.fillStyle=color+'44'; c.fill(); }
+    c.stroke(); c.restore();
+  }
   for(let beat=Math.ceil(from);beat<=beatPos;beat++) {
     const tick=x=>project({beat,x,y:0});
     const d=beat%4===0?extent:.015;
@@ -3031,7 +3094,16 @@ function drawTrace() {
       if(prev) segments.push({p:prev,q,color,z:(prev.z+q.z)/2});
       prev=q;
     }
-    if(trace.notes) for(const p of e.beads) if(p.beat>=from) segments.push({...project(p),color,size:3});
+    for(const p of e.beads) {
+      if(p.beat<from || (isolated && !p[trace.layer]?.length)) continue;
+      strikes++;
+      if(!trace.notes) continue;
+      segments.push({...project(p),color,size:3});
+      if(isolated && beatPos-p.beat<1.5) {
+        if(trace.layer==='triples') for(const ids of p.triples) connection(p,ids,color);
+        else for(const id of p.pairs) connection(p,[e.born,id],color);
+      }
+    }
     if(prev) segments.push({...prev,color,size:5});
   }
   c.lineCap='round';
@@ -3043,11 +3115,13 @@ function drawTrace() {
       line(s.p,s.q,s.color+'30',7);line(s.p,s.q,s.color,2.3);
     }
   }
-  c.font='600 13px system-ui';c.fillStyle='#f3f2ff';
+  c.textAlign='left';c.font='600 13px system-ui';c.fillStyle='#f3f2ff';
   c.fillText('CENTRE HISTORY',20,28);
   c.textAlign='right';c.fillText(Math.min(beatPos,span).toFixed(1)+' / '+span+' beats',W-20,28);
   c.textAlign='left';c.font='12px system-ui';c.fillStyle='#b8b9da';
-  c.fillText('Drag to rotate  ·  Bright points mark attacks',20,49);
+  const caption=strikes ? strikes+(strikes===1?' resonant strike in view':' resonant strikes in view') :
+    trace.layer==='pairs' ? 'Waiting for two centres to wind' : 'Waiting for a triple to complete a loop';
+  c.fillText(isolated ? caption : 'Drag to rotate  ·  Bright points mark attacks',20,49,W-40);
   c.restore();
 }
 
@@ -3798,6 +3872,7 @@ function save() {
 }
 // Gardens: ready-made combinations of voices, mood and tempo, the same every time, for hearing how things sit together.
 const GARDENS = [
+  {name:'Vesper',hash:'#g=88.5.0.0.0.87.1777778~0.0.1.1.3.84.0.10.21.243.474.0.1.36i12i6i.4745733.0.30000.2.mc8z204z4z21z2~0.0.1.1.3.132.0.10.21.261.520.0.0.36i12i6i.695737.0.30000.4.mc8z170z4z48z2~0.0.1.1.3.56.0.10.21.246.484.0.1.24i12i6i.1746390.0.30000.4.mc8z0z4z0z2~0.0.1.1.3.132.0.10.21.761.520.0.0.36i12i6i.695737.0.30000.8.mc12z240z4z842z2~0.0.1.1.3.84.0.10.21.743.474.0.1.36i12i6i.4745733.0.30000.4.mc8z204z4z24z2~0.0.1.1.3.56.0.10.21.746.484.0.1.24i12i6i.1746390.0.30000.8.mc8z0z4z0z2~1.0.1.1.3.89.4.10.23.500.600.0.0.18i9i4i.942478.0.30000.8~5.0.1.1.3.115.0.10.17.500.283.0.0.18i12i7o.4712389.1274290.24226.4.1.0.p13041403'},
   {name:'Firewheel', hash:'#g=104.0.0.0.0.83.1666667~4.2.1.1.3.92.5.11.29.500.420.0.0.24i12i6i.0.0.30000.8.mr23z1202z1020~0.2.1.1.3.79.8.8.19.233.394.0.1.16i8i4i.523599.0.30000.8.mc16z170z0z4482~3.2.1.1.3.87.6.12.19.767.394.0.1.16i8i4i.523599.0.30000.8.mc16z240z0z420~1.2.1.1.3.83.6.10.22.255.665.0.0.24i8i4i.1570796.0.30000.8~2.2.1.1.3.78.8.9.22.745.665.0.0.32i8i4i.0.0.30000.12~5.0.1.1.3.115.0.10.17.500.714.0.0.18i12i7o.4712389.1274290.24226.4.1.0.p13041403'},
   {name:'Glasshouse', hash:'#g=72.0.0.0.0.94.1600000.1~2.1.1.1.3.82.12.12.31.500.466.0.1.35i8i4i.1570796.0.30000.16~4.1.1.1.3.85.7.9.23.500.590.0.0.28i8i4i.0.0.30000.8.mc8z204z0z49~3.1.1.1.3.91.6.11.18.226.470.0.0.14i8i4i.0.0.30000.12.mc12z170z0z411~3.1.1.1.3.91.6.9.18.774.470.0.1.14i8i4i.3141593.0.30000.12.mc12z240z0z104~0.1.1.1.3.95.6.10.13.500.280.0.0.12i6i4i.1570796.0.30000.16.mr33z102z201'},
   {name:'Undertow', hash:'#g=94.0.0.0.0.81.1777778~1.0.1.1.3.89.4.10.24.164.523.0.0.18i9i4i.942478.0.30000.8~4.0.1.1.3.95.6.10.29.500.450.0.1.18i9i4i.4294000.0.30000.4.mc8z60z5z49~0.0.1.1.3.91.8.10.17.625.500.0.0.9i6i3i.1047198.0.30000.4.mc6z102z4z11z8~3.0.1.1.3.81.5.10.15.370.450.0.0.12i6i3i.0.0.30000.4.mc16z0z4z0z4~5.0.1.1.3.115.0.10.17.833.523.0.0.18i12i7o.4712389.1274290.24226.4.1.0.p13041403'},
@@ -3943,11 +4018,11 @@ const featured = {
   Borromean: ['#ff91be','Three strands weave a fifth into the marimba.'],
   Undertow: ['#86c0ff','The moving marimba wakes a silent glass ring.'],
   Cube: ['#eca0ff','Eight marimbas wind around twelve edges.'],
-  Tidepool: ['#80e0f8','Listen for the glass when two tracks meet.']
+  Vesper: ['#80e0f8','Two trios answer each other across the stereo field.']
 };
 const collections = {
   Featured:Object.keys(featured),
-  Compositions:['Long Orbit','Three Bodies','Low Water','Swallowtail','Petal Study','Parallax'],
+  Compositions:['Tidepool','Long Orbit','Three Bodies','Low Water','Swallowtail','Petal Study','Parallax'],
   Studies:['Starwalk','Afterglow','Bow Lines','Drum Lab','Breath','Five / Seven','Euclid in E','One Tooth'],
   Experiments:['Counterflight','The Return','Refractions','After Hours','Surprise']
 };
@@ -4137,6 +4212,7 @@ function decodeGarden(hash) {
   }
   syncTop(); voteMood(true); hud();
   if(designing) {refreshTargets(); fitStage();}
+  if(trace.on) traceView(true);
   return true;
 }
 let lastHash = '';
@@ -4210,7 +4286,7 @@ let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(res
 const MENU_SYNC = [];
 function syncMenus() { for (const f of MENU_SYNC) f(); }
 function closeMenus() { for (const d of document.querySelectorAll('.dd.open')) d.classList.remove('open'); }
-for (const sel of document.querySelectorAll('select:not(#loomPanel select,#bar select,#top select)')) {
+for (const sel of document.querySelectorAll('select:not(#loomPanel select,#bar select,#top select,#hear)')) {
   const wrap = document.createElement('span'), btn = document.createElement('button'), list = document.createElement('div');
   wrap.className = 'dd' + (sel.closest('#bar,#traceUI') ? ' up' : ''); list.className = 'ddList'; btn.title = sel.title; btn.type = 'button';
   sel.parentNode.insertBefore(wrap, sel); wrap.append(btn, list, sel);
@@ -4285,6 +4361,9 @@ for(let i=0;i<12;i++) {
 roll(false);
 started = true;
 if (['loop','history'].includes(Q.get('view'))) traceView(true,Q.get('view')==='loop');
+if(trace.on && trace.layer!=='full') $('#introNote').textContent=trace.layer==='triples' ?
+  'Triple resonance · Silence until three strands complete a loop.' :
+  trace.layer==='pairs' ? 'Pair resonance · Listen for the turning centres.' : 'Instruments alone · Listen to the dry strikes.';
 hud();
 requestAnimationFrame(frame);
 </script>

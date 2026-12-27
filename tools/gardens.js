@@ -43,7 +43,7 @@ const assert=require('node:assert/strict');
         chooseGarden(g);
         return [g.name,!!g.hash && encodeGarden()!==g.hash,ENG.filter(e=>!e.dying).length];
       }));
-      assert.equal(cases.length,28);
+      assert.equal(cases.length,29);
       assert.deepEqual(cases.filter(([,changed,count])=>changed || !count),[]);
       await page.goto(url+'?garden=Cube'+hash);
       assert.equal(await page.evaluate(()=>playing.name),'Octahedron');

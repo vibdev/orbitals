@@ -171,6 +171,28 @@ Simultaneous chord tones overlap. Continuous sound and garden effects have
 no separate markers. A shared link starts the performance from the beginning
 with the chosen view, duration and centre filter.
 
+### Listen to the layers
+
+[Open Vesper in History](https://orbitals-resonance-vibdev.aerialoctet16.chatgpt.site/?garden=Vesper&view=loop&span=16).
+The two marimba trios turn at different speeds. In the first 16 beats the left
+trio closes its first ordered loop on beat 6¼ and the right answers on beat
+12½ with the opposite sign. The other 18 combinations of three centres have
+zero closed area throughout that window.
+
+Use the **Full mix** selector to switch without restarting the clock.
+
+- **Instruments** plays the dry instruments and garden effects.
+- **Pair resonance** isolates the sustained notes exchanged by turning pairs.
+- **Triple resonance** isolates the lower octave and fifth from ordered loops.
+  [Hear Vesper’s two trios](https://orbitals-resonance-vibdev.aerialoctet16.chatgpt.site/?garden=Vesper&view=loop&span=16&hear=triples).
+  Expect a few seconds of silence before the first response.
+
+The isolated layers bypass the shared reverb, delay and rain. Some pieces
+never excite a triple. Bright markers in the pair and triple views show the
+strikes that generated those layers. Lines and triangles join the contributing
+centres at that moment. **Share** includes the selected layer. Returning to
+the garden restores the full mix.
+
 ### Hear a winding
 
 [Play Cube](https://orbitals-resonance-vibdev.aerialoctet16.chatgpt.site/?garden=Cube&view=loop).
