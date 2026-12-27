@@ -14,7 +14,7 @@
   #art { cursor:crosshair; }
   #art.grab { cursor:grab; } #art.grabbing { cursor:grabbing; }
 
-  #bar { width:max-content; position:fixed; left:50%; bottom:14px; z-index:5; transform:translateX(-50%); display:flex; flex-wrap:wrap; justify-content:center;
+  #traceUI, #bar { width:max-content; position:fixed; left:50%; bottom:14px; z-index:5; transform:translateX(-50%); display:flex; flex-wrap:wrap; justify-content:center;
     align-items:center; gap:6px; padding:7px 9px; max-width:calc(100% - 20px);
     background:rgba(18,16,30,.7); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
     border:1px solid rgba(255,255,255,.09); border-radius:22px; box-shadow:0 10px 40px rgba(0,0,0,.45); transition:opacity .3s, transform .3s; }
@@ -30,14 +30,6 @@
   .grp b { min-width:12px; text-align:center; font-variant-numeric:tabular-nums; }
   input[type=range] { width:76px; accent-color:#8b7dff; }
 
-  #hint { position:fixed; top:128px; left:50%; transform:translateX(-50%); width:min(800px, calc(100% - 40px)); text-align:center; pointer-events:none; z-index:3;
-    padding:10px 16px 13px; border-radius:14px; overflow:hidden; background:rgba(18,16,30,.82); border:1px solid rgba(255,255,255,.09); box-shadow:0 10px 40px rgba(0,0,0,.45);
-    color:rgba(220,215,255,.85); font-size:13px; line-height:1.55; letter-spacing:.02em; transition:opacity .7s; opacity:0; }
-  body.paper #hint { color:rgba(60,50,80,.85); background:rgba(255,250,240,.92); border-color:rgba(0,0,0,.08); }
-  #hint b { font-weight:600; color:#fff; } body.paper #hint b { color:#000; }
-  #hint.show { opacity:1; pointer-events:auto; }
-  #hint span { white-space:nowrap; }
-  #hintBar { position:absolute; left:0; bottom:0; height:3px; width:100%; background:#8b7dff; opacity:.8; }
   select { display:none; }
   .dd { position:relative; display:inline-block; }
   .dd > button::after { content:'▾'; margin-left:6px; opacity:.7; font-size:12px; }
@@ -52,19 +44,11 @@
   .ddList div { padding:4px 10px; border-radius:8px; cursor:pointer; }
   .ddList div.sel { background:rgba(139,125,255,.22); }
   .ddList div:hover { background:rgba(139,125,255,.45); }
-  #top { position:fixed; top:12px; left:12px; z-index:5; display:flex; gap:10px; align-items:center; padding:8px 12px 8px 8px; max-width:calc(100% - 210px);
-    background:rgba(18,16,30,.7); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
-    border:1px solid rgba(255,255,255,.09); border-radius:18px; box-shadow:0 10px 40px rgba(0,0,0,.45); transition:opacity .3s; }
-  body.paper #top { background:rgba(255,250,240,.82); border-color:rgba(0,0,0,.08); box-shadow:0 8px 30px rgba(80,60,30,.15); }
-  #top.hidden { opacity:0; pointer-events:none; }
-  #pv { position:static; inset:auto; width:84px; height:84px; flex:none; border-radius:50%; background:rgba(0,0,0,.28); touch-action:auto; }
-  body.paper #pv { background:rgba(0,0,0,.05); }
   .row { display:flex; flex-wrap:wrap; align-items:center; gap:3px 8px; min-height:27px; }
   .cap { font-size:10px; letter-spacing:.25em; text-transform:uppercase; opacity:.5; margin:0 4px; }
   .seg { display:inline-flex; gap:2px; }
-  #top button, #top select { padding:3px 9px; }
   #top .grp b { min-width:22px; }
-  #dInfo { opacity:.55; font-variant-numeric:tabular-nums; }
+  #dInfo { font-variant-numeric:tabular-nums; }
   #mix { position:fixed; right:12px; bottom:118px; width:270px; padding:10px 12px; z-index:4;
     background:rgba(18,16,30,.82); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
     border:1px solid rgba(255,255,255,.09); border-radius:16px; box-shadow:0 10px 40px rgba(0,0,0,.45); }
@@ -98,51 +82,285 @@
   #intro p { margin:0; font-size:14px; letter-spacing:.14em; opacity:.7; }
   #intro .go { margin-top:22px; font-size:12px; letter-spacing:.3em; text-transform:uppercase; opacity:.9; animation:breathe 2.6s ease-in-out infinite; }
   @keyframes breathe { 50% { opacity:.35; } }
+#loomPanel { width:min(360px,86vw); background:#171526; color:#f9efdc; border:1px solid #68607e; border-radius:18px; padding:18px; font:14px/1.4 system-ui }
+#loomPanel::backdrop { background:#080717ab }
+#loomPanel input[type=number] { width:46px }
+#loomPanel select { display:inline-block; appearance:auto; color:white; background:#373047 }
+#punch { position:relative; width:min(270px,80vw); aspect-ratio:1; margin:8px auto }
+#punch button { position:absolute; transform:translate(-50%,-50%); width:10%; aspect-ratio:1; padding:0; font-size:11px; border-radius:50% }
+#punch button[aria-pressed=true], #useLoom { background:#96efdb; color:#15132a }
+#loomPanel button:disabled { opacity:.35 }
+#cellRules,#cellPreview { display:grid; gap:2px; margin:12px 0 }
+#cellRules { grid-template-columns:repeat(8,1fr) }
+#cellRules button,#cellPreview button { padding:6px 0; min-width:0; font-size:11px; border-radius:5px }
+#cellPreview button { height:27px; border:1px solid #9e9ab9 }
+#cellPreview span { height:8px; border-radius:2px; background:#37314f }
+#cellControls [aria-pressed=true] { color:#182333; background:#96efdb }
+#cellPreview span[aria-pressed=true] { background:#9e93ef }
+  body:not(.tracing) #traceUI, body.tracing :is(#top,#bar,#hud,#mix) { display:none; }
+  body.tracing #over { pointer-events:auto; cursor:grab; touch-action:none; }
+  body.tracing #over:active { cursor:grabbing; }
+  #traceUI { color:#efefff; z-index:4; }
+  #traceUI button:disabled { opacity:.5; }
+  :root { --panel:rgba(17,15,29,.94);--edge:#ffffff21;--accent:#b6acff;--live:#84efcd;--muted:#b1abc7;--bottom:max(14px,env(safe-area-inset-bottom)); }
+  body.paper { --panel:#fffaf0f5;--edge:#26183b26;--accent:#5740b5;--live:#076854;--muted:#695d73; }
+  #dock,#bar,#library,#top,#mix,#restore {
+    background:var(--panel);border:1px solid var(--edge);backdrop-filter:blur(18px);box-shadow:0 12px 42px #0003;
+  }
+  #brand { position:fixed;top:24px;left:24px;letter-spacing:.38em;font-size:12px;pointer-events:none; }
+  #dock { position:fixed;bottom:var(--bottom);left:50%;transform:translateX(-50%);display:flex;align-items:center;
+    padding:5px;max-width:calc(100vw - 20px);z-index:6;border-radius:30px;font-size:14px; }
+  #dock button,#library button { border:0;background:none;min-height:44px;min-width:44px; }
+  #dock button:hover,#dock button[aria-expanded=true],#library button:hover { background:#9884ff21;color:var(--accent); }
+  #dock button[aria-pressed=true] { color:var(--live); }
+  #dock #browse { font-size:17px;font-weight:500;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;min-width:125px; }
+  #browse::after { content:'⌃';color:var(--accent);margin-left:10px;font-size:13px; }
+  #dock .step { font-size:24px;color:var(--muted); }
+  #dock .divider { height:22px;border-left:1px solid var(--edge);margin:0 6px; }
+  #more { font-size:22px; }
+  #dock #snd { color:inherit;background:none; }
+  #dock #snd.on { color:var(--live); }
+  #bar { bottom:calc(var(--bottom) + 66px);width:460px;padding:16px;justify-content:flex-start;gap:8px;font-size:14px; }
+  #bar .cap { width:100%;margin-top:6px; }
+  #bar:not(.open),body:not(.design) :is(#top,#mood),body.design #brand,body.tracing :is(#dock,#brand,#restore),body.covered :is(#dock,#brand,#top,#hud,#bar,#mix,#restore),body.starting :is(#dock,#brand,#top,#hud,#bar,#toast) { display:none; }
+  #mix { bottom:calc(var(--bottom) + 66px);left:50%;transform:translateX(-50%);right:auto;max-height:68dvh;overflow:auto;z-index:6; }
+  #library { width:min(766px,calc(100% - 24px));max-height:76dvh;color:inherit;border-radius:24px;padding:0;overscroll-behavior:contain;
+    margin:auto auto calc(var(--bottom) + 68px);font-size:14px; }
+  #library::backdrop { background:rgba(6,4,13,.36); }
+  #library header { display:flex;align-items:center;justify-content:space-between;padding:10px 18px 8px 24px;background:var(--panel);position:sticky;top:0;z-index:1; }
+  #library h2 { font-size:21px;font-weight:500;margin:0; }
+  #library h3 { font-size:12px;text-transform:uppercase;letter-spacing:.18em;font-weight:500;color:var(--muted);margin:24px 0 8px; }
+  #shelf { padding:0 20px 20px; }
+  #shelf section { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px; }
+  #shelf button { text-align:left;border:1px solid var(--edge);border-radius:14px;line-height:1.35; }
+  #shelf .piece { display:flex;flex-direction:column;padding:12px 14px;background:radial-gradient(ellipse at 50% 10%,color-mix(in srgb,var(--tint) 13%,transparent),transparent 80%); }
+  #shelf .piece:hover { border-color:var(--accent); }
+  #shelf button[aria-current=true] { border-color:var(--live); }
+  #shelf button[aria-current=true]::before { content:'●';color:var(--live);margin-right:5px; }
+  #shelf .piece[aria-current=true]::before { position:absolute; }
+  .piece svg { width:100%;height:84px;color:var(--tint);margin-bottom:8px; }
+  body.paper .piece svg { filter:brightness(.6); }
+  .piece b { font-weight:550;font-size:16px; }
+  .piece small { font-size:12px;color:var(--muted);margin-top:4px; }
+  #restore { position:fixed;bottom:calc(var(--bottom) + 74px);left:50%;transform:translateX(-50%);z-index:4;padding:10px 16px;white-space:nowrap; }
+  #intro .go { animation:none;font-size:13px;border:1px solid #ffffff40;background:#1b172eaa;padding:14px 22px;border-radius:32px;letter-spacing:.12em; }
+  #intro { color:#faf8ff; }
+  #intro.gone { visibility:hidden; }
+  #toast { white-space:normal;width:min(90vw,600px);text-align:center; }
+  #dock,#brand { transition:opacity .35s; }
+  body.idle:not(.design) #dock:not(:focus-within):not(:hover) { opacity:.32; }
+  body.idle #brand { opacity:0; }
+  body:not(.design) #art { cursor:default; }
+  @media(max-width:760px) {
+    #dock { width:calc(100% - 20px);justify-content:space-between; }
+    #dock .step,#dock .divider { display:none; }
+    #dock #browse { min-width:0;flex:1;font-size:15px;padding:0 4px; }
+    #dock button { padding:5px 7px; }
+    #dock #snd { font-size:0; }
+    #dock #snd::after { content:'♪';font-size:21px; }
+    #dock #snd:not(.on)::after { content:'×'; }
+    #library { width:100%;max-width:100%;margin:auto 0 0;max-height:78dvh;border-radius:24px 24px 0 0;padding-bottom:var(--bottom); }
+    #shelf { padding:0 12px 12px; }
+    #shelf section { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    #shelf .piece { padding:10px; }
+    #bar button { min-height:36px; }
+    body.design #hud { display:none; }
+    #intro h1 { font-size:clamp(22px,7vw,40px); }
+    body.design #hud { display:none; }
+  }
+  @media(prefers-reduced-motion:reduce) { #dock,#brand,#intro { transition:none; } }
+  #intro { background:radial-gradient(ellipse at 50% 38%,#201833de,#080711fa 72%); }
+  #emblem { width:min(250px,54vw,32dvh);height:auto;filter:drop-shadow(0 0 12px #bc97ff44);margin-bottom:10px; }
+  #intro .go { cursor:pointer;background:#e4dcff;color:#191424;font-weight:600;letter-spacing:.05em;text-transform:none;font-size:15px;padding:14px 28px; }
+  #intro .go:hover { background:#fff; }
+  #introName { line-height:1.6; }
+  #introNote { max-width:min(380px,87vw);letter-spacing:.01em!important;opacity:.84!important; }
+  #intro.gone { display:none; }
+  #dock #browse { display:flex;gap:2px;align-items:center;justify-content:center; }
+  #seedName { white-space:nowrap;text-overflow:ellipsis;overflow:hidden; }
+  #dock #browse::after { flex:none; }
+  #bar .grp { min-height:32px; }
+  #dock button:focus-visible,#library button:focus-visible { outline:2px solid var(--live); }
+  #library[open] { animation:appear .2s ease-out; }
+  @keyframes appear { from { opacity:0; } }
+  #shelf .piece { position:relative; }
+  #shelf .piece[aria-current=true]::before { left:13px;top:9px; }
+  #shelf .piece[aria-current=true] { background-color:#86e3cc0d; }
+  #shelf button[aria-current=true]::before { opacity:var(--pulse,1); }
+  #shelf .piece small { line-height:1.5; }
+  #bar { max-height:calc(100dvh - 105px);overflow:auto; }
+  #bar select { display:block;max-width:140px; }
+  #bar option { background:white; }
+  #mix { max-height:calc(100dvh - 102px); }
+  @media(max-width:760px) {
+    #bar .grp { flex-wrap:wrap; }
+    #bar { gap:6px; }
+  }
+  @media(max-height:510px) { #emblem { display:none; } #library { max-height:calc(100dvh - 96px); } }
+  @media(prefers-reduced-motion:reduce) { #library[open] { animation:none } }
+  /* Instrument workspace */
+  body.design { --drawer:clamp(292px,26vw,344px); --rail:calc(var(--drawer) + 28px); }
+  body.design:not(.tracing):not(.covered) > canvas { transform-origin:0 0;transform:var(--stage); }
+  body.design #dock { left:calc(50% + var(--rail)/2);max-width:calc(100% - var(--rail) - 16px); }
+  body.design #bar,body.design #mix,body.design #toast { left:calc(50% + var(--rail)/2);max-width:calc(100% - var(--rail) - 16px); }
+  #top { position:fixed; inset:14px auto 14px 14px; width:var(--drawer); display:flex;flex-direction:column;align-items:stretch;gap:0;padding:0;
+    font-size:14px;border-radius:23px;overflow:hidden;z-index:5;background:var(--panel);border:1px solid var(--edge); }
+  #top [hidden] { display:none!important; }
+  #top button,#top select { min-height:36px;padding:6px 11px;border-radius:11px;font-size:13px; }
+  #top select { display:inline-block;min-width:0;max-width:66%;color:inherit; }
+  #top button:disabled { opacity:.36;cursor:default; }
+  #top button:focus-visible,#top select:focus-visible { outline:2px solid var(--accent); }
+  #top header,#editorActions,.toolsLine { display:flex;align-items:center;gap:6px; }
+  #top header { padding:14px 14px 8px; }
+  #top #target { max-width:none;flex:1;background:transparent;border:none;font-size:17px;font-weight:550;padding:3px; }
+  #top #foldEditor { display:none; }
+  #top #undoEdit { color:var(--accent); }
+  #editorBody { overflow:auto;overscroll-behavior:contain;min-height:0;padding:0 16px 14px;flex:1;scrollbar-width:thin; }
+  #editorActions { border-top:1px solid var(--edge);padding:12px; }
+  #editorActions button { flex:1;padding-inline:5px;min-height:40px; }
+  #top #addMachine { background:var(--accent);color:var(--panel);font-weight:600; }
+  #top #removeMachine { color:#ff8d9d; }
+  body.paper #top #removeMachine { color:#a12b40; }
+  #editorPreview { display:flex;align-items:center;gap:14px;padding:6px 0 14px; }
+  #pv { position:static;width:106px;height:106px;flex:none;border-radius:50%;background:radial-gradient(circle,#9588ff17,transparent);border:1px solid var(--edge); }
+  #dInfo,#editHelp,#top p { font-size:12px;line-height:1.5;color:var(--muted); }
+  #editHelp { margin:0 0 12px; }
+  #dInfo { white-space:pre-line;display:block; }
+  #top #voiceName { font-size:16px;font-weight:550;display:block;margin-bottom:4px; }
+  #voices { display:grid;grid-template-columns:repeat(3,1fr);gap:5px; }
+  #voices button { display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3px;min-height:54px;background:transparent;border-color:var(--edge);font-size:12px; }
+  #voices svg { width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.65; }
+  #top button[aria-pressed=true],#top button.on,#top .seg .on { background:#947fff21;color:var(--accent);border-color:var(--accent); }
+  #top button:hover:not(:disabled) { background-color:#9884ff22; }
+  #editorTabs { display:flex;gap:4px;padding:12px 0 8px;border-bottom:1px solid var(--edge);margin-bottom:5px; }
+  #editorTabs button { flex:1;background:transparent;color:var(--muted);border:0; }
+  #top .grp { display:flex;align-items:center;justify-content:space-between;min-height:46px;margin:0;padding:3px 0;gap:6px;opacity:1; }
+  #top .seg { display:flex;gap:4px; }
+  #top .seg button { width:39px; }
+  #top .slider { display:grid;grid-template-columns:auto 1fr auto;gap:5px 12px;min-height:54px; }
+  #top .slider input { grid-area:2/1/3/-1; }
+  #top .slider b { grid-column:3; }
+  #top b { font-weight:500;color:var(--accent);font-variant-numeric:tabular-nums; }
+  #top input[type=range] { width:100%;min-width:0;margin:0;cursor:pointer;accent-color:var(--accent); }
+  #top .tooth { display:grid;grid-template-columns:36px 1fr 36px auto;gap:6px;align-items:center;margin:6px 0 12px; }
+  #top .tooth label { grid-column:1/-1;display:flex;justify-content:space-between; }
+  #top .tooth button { padding:4px; }
+  #top .tooth button:last-child { width:68px; }
+  #top #kitControls { flex-wrap:wrap; }
+  #top #kitControls label { width:100%; }
+  #top details { margin-top:8px; }
+  #top summary { color:var(--accent);cursor:pointer;padding-block:8px; }
+  #top .toolsLine { margin-top:14px;justify-content:space-between; }
+  #top .toolsLine button { flex:1; }
+  #top #roster { display:grid;gap:6px; }
+  #top #roster button { text-align:left;display:flex;align-items:center;gap:11px;border-color:var(--edge);background:transparent;padding:8px 11px; }
+  #top #roster button:hover { background:#9884ff15;border-color:var(--accent); }
+  #roster canvas { position:static;width:42px;height:42px;pointer-events:none; }
+  #roster small { display:block;margin-top:3px;color:var(--muted);font-size:12px; }
+  #top #roster strong { font-size:14px;font-weight:500; }
+  #editorTabs { position:sticky;top:0;z-index:1;background:var(--panel); }
+  #top #addMachine { white-space:nowrap; }
+  #top #gearRow button:disabled { opacity:.45; }
+  #roster button span { margin-left:auto;font-size:12px;color:var(--muted); }
+  #top #welcome { font-size:19px;line-height:1.35;color:inherit;margin:12px 0 18px; }
+  #loomPanel { max-height:90dvh;overflow:auto;background:var(--panel);color:inherit;border-color:var(--edge); }
+  #loomPanel::backdrop { backdrop-filter:blur(6px); }
+  @media(max-width:920px) {
+    body.design #dock .step,body.design #dock .divider,body.design #hud { display:none; }
+    body.design #dock #browse { min-width:0;font-size:14px; }
+    body.design #dock button { padding:4px 6px; }
+    body.design #dock #snd { font-size:0; }
+    body.design #dock #snd::after { content:'♪';font-size:20px; }
+  }
+  @media(max-width:760px) and (orientation:portrait), (max-width:610px) {
+    body.design { --rail:0px; }
+    #top { inset:auto 8px calc(var(--bottom) + 64px);width:auto;height:48dvh;max-height:calc(100dvh - 120px);border-radius:21px; }
+    #top header { padding:6px 12px; }
+    #top #foldEditor { display:block; }
+    #top.folded { height:auto; }
+    #top.folded #editorBody,#top.folded #editorActions { display:none; }
+    #editorActions { padding:7px 12px; }
+    #editorPreview { padding:2px 0 8px; }
+    #pv { width:74px;height:74px; }
+    #voices { grid-template-columns:repeat(6,1fr);gap:3px; }
+    #voices button { font-size:10px;padding:3px 0;min-width:0;min-height:47px; }
+    #editorTabs { padding:6px 0; }
+    #editorBody { padding-inline:12px; }
+    #editHelp { margin:0 0 6px; }
+    #bar,#mix { z-index:7; }
+  }
+  @media(max-height:520px) and (min-width:611px) {
+    body.design { --drawer:268px; }
+    #top { inset:6px auto 6px 6px; }
+    #top header,#editorActions { padding:6px; }
+  }
 </style>
 </head>
-<body>
+<body class="starting">
 <canvas id="art"></canvas>
+<canvas id="marks" style="pointer-events:none"></canvas>
 <canvas id="over"></canvas>
-<div id="hint">
-  <span><b>Design</b>&nbsp;a&nbsp;machine&nbsp;in&nbsp;the&nbsp;top&nbsp;bar,&nbsp;then&nbsp;<b>click</b>&nbsp;empty&nbsp;space&nbsp;to&nbsp;plant&nbsp;it</span> ·
-  <span><b>click</b>&nbsp;a&nbsp;machine&nbsp;to&nbsp;re-gear&nbsp;it&nbsp;to&nbsp;that&nbsp;design</span> ·
-  <span><b>shift-click</b>&nbsp;one&nbsp;to&nbsp;pick&nbsp;its&nbsp;design&nbsp;up</span> ·
-  <span><b>Right-click</b>&nbsp;clears:&nbsp;a&nbsp;machine,&nbsp;or&nbsp;on&nbsp;empty&nbsp;space&nbsp;the&nbsp;ink</span> ·
-  <span><b>drag</b>&nbsp;machines&nbsp;to&nbsp;move&nbsp;them</span> ·
-  <span><b>scroll</b>&nbsp;moves&nbsp;a&nbsp;pen</span> ·
-  <span>The&nbsp;ring&nbsp;sets&nbsp;the&nbsp;key:&nbsp;the&nbsp;most&nbsp;common&nbsp;ring&nbsp;size&nbsp;in&nbsp;the&nbsp;garden&nbsp;decides&nbsp;the&nbsp;mood</span> ·
-  <span>turn&nbsp;on&nbsp;<b>Journey</b>&nbsp;for&nbsp;seeds&nbsp;to&nbsp;catch</span>
-  <i id="hintBar"></i>
-</div>
-<div id="top">
-  <canvas id="pv" width="168" height="168"></canvas>
-  <div>
-    <div class="row">
-      <span class="cap">Next machine</span>
-      <label class="grp">Gear shape <select id="dVoice" title="The shape of the gears. Each shape is an instrument, and bends the figure its own way"></select></label>
-      <label class="grp">Ring <select id="dRing" title="Ring teeth. Each ring size is a key and mode; the most common ring in the garden sets the mood"></select></label>
-      <span class="grp">Gears <span class="seg" id="dCount" title="Gears nested inside each other"></span></span>
-      <span class="grp">Mirror <span class="seg" id="dSym" title="Rotated copies of the pen. Each copy plays its own ring sector. Bass copies play an octave higher"></span></span>
-      <label class="grp">Pace <select id="dPace" title="Choose a speed multiplier or fix the number of beats per carrier turn"></select></label>
-      <button id="dice" title="Randomise everything, ring and voice included (R)">Roll</button>
+<aside id="top" aria-label="Instrument editor">
+  <header>
+    <select id="target" aria-label="Selected instrument"></select>
+    <button id="undoEdit" disabled>↶ Undo</button>
+    <button id="foldEditor" aria-label="Collapse editor" aria-expanded="true">⌄</button>
+  </header>
+  <div id="editorBody">
+    <div id="emptyEditor">
+      <p id="welcome">Choose an instrument to shape its sound.</p>
+      <div id="roster"></div>
     </div>
-    <div class="row"><div class="row" id="gearRow"></div>
-      <label class="grp">Clock <select id="dWing" title="Opposite wings of a Lorenz attractor trade time. Their combined speed stays constant."><option value="0">Steady</option><option value="-1">Left wing</option><option value="1">Right wing</option></select></label>
-      <span class="grp" id="kitControls">Kit <select id="kit"><option>Petals</option><option>Pocket</option><option>Breaks</option><option>Empty</option><option>Zones</option><option value="">Custom</option></select>
+    <div id="instrument" hidden>
+      <div id="editorPreview">
+        <canvas id="pv" width="252" height="252" aria-label="Pen path preview"></canvas>
+        <div><strong id="voiceName"></strong><span id="dInfo"></span></div>
+      </div>
+      <div id="editHelp"></div>
+      <div id="voices" role="group" aria-label="Voice"></div>
+      <div id="editorTabs">
+        <button data-page="shape" aria-pressed="true">Shape</button>
+        <button data-page="motion" aria-pressed="false">Motion</button>
+        <button data-page="pattern" aria-pressed="false">Pattern</button>
+      </div>
+      <section id="shape">
+        <label class="grp">Ring <select id="dRing" title="Ring teeth. Each ring size is a key and mode; the most common ring in the garden sets the mood"></select></label>
+        <span class="grp">Gears <span class="seg" id="dCount" title="Gears nested inside each other"></span></span>
+        <div id="gearRow"></div>
+        <label class="grp slider" title="How far the pen sits from the last gear's centre">Pen <input type="range" id="dPen" min="5" max="145" step="1"><b id="dPenValue"></b></label>
+        <label class="grp slider" title="Size on the board. Much bigger than usual for the voice plays an octave down, much smaller an octave up">Size <input type="range" id="dSize" min="8" max="32" step="1"><b id="dSizeValue"></b></label>
+        <span class="grp">Mirror <span class="seg" id="dSym" title="Rotated copies of the pen. Each copy plays its own ring sector. Bass copies play an octave higher"></span></span>
+        <p id="shapeHelp"></p>
+      </section>
+      <section id="motion" hidden>
+        <label class="grp">Pace <select id="dPace" title="Choose a speed multiplier or fix the number of beats per carrier turn"></select></label>
+        <label class="grp slider" title="Turns the whole figure each beat, so the melody walks to new notes. Zero keeps the loop fixed">Spin <input type="range" id="dSpin" min="-10" max="10" step="1"><b id="dSpinValue"></b></label>
+        <label class="grp slider" title="How much the pen breathes in and out">Wobble <input type="range" id="dWob" min="0" max="40" step="1"><b id="dWobValue"></b></label>
+        <p>Wobble moves the pen in and out as the gears turn.</p>
+        <details><summary>Timing details</summary>
+          <label class="grp slider" title="Opening angle clockwise from the right. Spin changes it as the pen turns.">Start <input type="range" id="bearing" min="0" max="359" step="1"><b id="degrees"></b></label>
+          <label class="grp slider" title="Starting phase of the wobble. Pick up a machine and add 180° to make a partner that breathes in opposition.">Phase <input id="phase" type="range" min="0" max="359"><b id="phaseDegrees"></b></label>
+          <label class="grp">Clock <select id="dWing" title="Opposite wings of a Lorenz attractor trade time. Their combined speed stays constant."><option value="0">Steady</option><option value="-1">Left wing</option><option value="1">Right wing</option></select></label>
+          <p>Phase sets where wobble begins. Opposite clock wings trade speed while keeping their combined pace steady.</p>
+        </details>
+      </section>
+      <section id="pattern" hidden>
+        <p id="patternHelp"></p>
+        <button id="loom">Edit pattern</button>
+        <label class="grp">Braid <select id="dThread" title="Each crossing reflects the lower strand’s tuning around the upper one. For marimba, felt keys and glass."><option value="0">Off</option><option value="1">Gold</option><option value="2">Teal</option><option value="3">Pink</option></select></label>
+        <p id="braidHelp">Separate braid strands exchange pitches when they cross.</p>
+        <span class="grp" id="kitControls">Kit <select id="kit"><option>Petals</option><option>Pocket</option><option>Breaks</option><option>Empty</option><option>Zones</option><option value="">Custom</option></select>
         <label title="Move alternate spokes later around the circle">Swing <input id="lean" type="range" min="0" max="33"></label></span>
-      <label class="grp">Braid <select id="dThread" title="Each crossing reflects the lower strand’s tuning around the upper one. For marimba, felt keys and glass."><option value="0">Off</option><option value="1">Gold</option><option value="2">Teal</option><option value="3">Pink</option></select></label>
-    </div>
-    <div class="row">
-      <label class="grp" title="How far the pen sits from the last gear's centre">Pen <input type="range" id="dPen" min="5" max="145" step="1"></label>
-      <label class="grp" title="How much the pen breathes in and out">Wobble <input type="range" id="dWob" min="0" max="40" step="1"></label>
-      <label class="grp" title="Starting phase of the wobble. Pick up a machine and add 180° to make a partner that breathes in opposition.">Phase <input id="phase" type="range" min="0" max="359"><b id="phaseDegrees"></b></label>
-      <label class="grp" title="Turns the whole figure each beat, so the melody walks to new notes. Zero keeps the loop fixed">Spin <input type="range" id="dSpin" min="-10" max="10" step="1"></label>
-      <label class="grp" title="Opening angle clockwise from the right. Spin changes it as the pen turns.">Start <input type="range" id="bearing" min="0" max="359" step="1"><b id="degrees"></b></label>
-      <label class="grp" title="Size on the board. Much bigger than usual for the voice plays an octave down, much smaller an octave up">Size <input type="range" id="dSize" min="8" max="32" step="1"></label>
-      <span id="dInfo"></span>
+      </section>
+      <div class="toolsLine"><button id="dice">Roll</button><button id="restartOne">Restart instrument</button></div>
     </div>
   </div>
-</div>
+  <footer id="editorActions">
+    <button id="addMachine">+ Add instrument</button>
+    <button id="duplicateMachine">Duplicate</button>
+    <button id="removeMachine">Remove</button>
+  </footer>
+</aside>
 <div id="hud">
   <div id="mood"></div>
   <div id="chord" title="The largest machine sets the chord. Its diamond holds the pen angle from the start of this turn."></div>
@@ -151,13 +369,30 @@
 </div>
 <div id="toast"></div>
 
+<div id="brand">ORBITALS</div>
+<nav id="dock" aria-label="Garden player">
+  <button class="step" id="prevSeed" aria-label="Previous garden">‹</button>
+  <button id="browse" aria-haspopup="dialog" title="Browse gardens"><span id="seedName">Gardens</span></button>
+  <button class="step" id="nextSeed" aria-label="Next garden">›</button>
+  <span class="divider"></span>
+  <button id="pausePlay" aria-label="Pause" title="Pause or play (Space)">Ⅱ</button>
+  <button id="snd" class="on" title="Sound (M)" aria-label="Sound" aria-pressed="true">♪ Sound</button>
+  <button id="design" aria-pressed="false" title="Design (D)">Design</button>
+  <button id="more" aria-label="Garden controls" aria-expanded="false">⋯</button>
+</nav>
+<button hidden id="restore">Undo garden change</button>
+<dialog id="library" aria-labelledby="libraryName">
+  <header><h2 id="libraryName">Seed Garden</h2><button aria-label="Close" id="closeShelf">✕</button></header>
+  <div id="shelf"></div>
+</dialog>
 <div id="bar">
   <span class="cap">Garden</span>
-  <button id="snd" class="on" title="M">♪ Sound</button>
+
   <label class="grp">Tempo <input type="range" id="tempo" min="50" max="110" step="1"><b id="bpm"></b></label>
   <label class="grp">Ink memory <input type="range" id="mem" min="0" max="100" step="1"></label>
   <select id="palette" title="Colours"></select>
   <button id="theme" title="T">Paper</button>
+  <button id="historyBtn" title="Centre history (V)">History</button>
   <button id="gears" class="on" title="G">Gears</button>
   <button id="rain" class="on" title="Vinyl rain">Rain</button>
   <button id="journey" title="Seeds drift in; fill the row and the garden blooms into the next key. Your gears are not touched: each ring size simply means the next mood. Off: no seeds, the key only changes when you change rings">Journey</button>
@@ -166,10 +401,18 @@
   <button id="pin" title="Stop drifting and keep distances proportional when resizing">Pin layout</button>
   <button id="wipe" title="C, or right-click empty space">Wipe ink</button>
   <button id="empty" title="Remove every machine">Clear garden</button>
-  <select id="gardenSel" title="Ready-made gardens: different bands, moods and tempos"></select>
+
   <button id="mixBtn" title="Per-voice volume">Mixer</button>
   <button id="share" title="Copy a link that reopens this exact garden. The address bar always holds it too">Copy link</button>
   <button id="save" title="Save the drawing as a picture (S)">Screenshot</button>
+</div>
+<div id="traceUI">
+  <button id="backGarden">← Garden</button>
+  <button id="traceMode" title="Switch between a timeline and a loop">Timeline</button>
+  <select id="traceSpan" aria-label="History length"><option value="8">8 beats</option><option value="16">16 beats</option><option value="32">32 beats</option><option value="64">64 beats</option></select>
+  <button id="traceFocus">Moving only</button><button id="traceNotes" class="on">Notes</button>
+  <button id="traceOut" aria-label="Zoom out">−</button><button id="traceIn" aria-label="Zoom in">+</button>
+  <button id="traceReset">Reset view</button><button id="tracePause">Pause</button><button id="traceLink">Share</button>
 </div>
 <div id="mix" class="hidden">
   <div class="cap" style="margin:0 0 4px">Mixer</div>
@@ -178,16 +421,64 @@
 </div>
 
 <div id="intro">
+  <svg id="emblem" viewBox="-108 -108 216 216" aria-hidden="true">
+    <defs><linearGradient id="silk" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#ffbb85"/><stop offset=".38" stop-color="#ff91c5"/><stop offset=".68" stop-color="#b5a0ff"/><stop offset="1" stop-color="#69e3e4"/>
+    </linearGradient></defs>
+    <g id="rosette" fill="none" stroke="url(#silk)" stroke-width=".75"></g>
+  </svg>
   <h1>ORBITALS</h1>
-  <p>a spirograph music garden</p>
-  <p class="go">click to begin · sound on</p>
+  <p id="introName">A spirograph music garden</p>
+  <p id="introNote"></p>
+  <button class="go">▶ &nbsp; Play with sound</button>
 </div>
 
+<dialog id="loomPanel">
+  <strong>Loom</strong>
+  <p>Strike on <select id="strikeMode" aria-label="Strike on"><option>Outer turns</option><option>Spoke crossings</option><option>Graph walk</option><option>Recursive wheels</option><option>Living ring</option></select></p>
+  <p id="strikeHelp"></p>
+  <div id="cellControls" hidden>
+    <label>Teeth <input id="cellCount" type="number" min="3" max="24"></label>
+    <label>Rule <input id="cellRule" type="number" min="0" max="255"></label>
+    <div id="cellRules"></div>
+    <label><input type="checkbox" id="cellMemory"> XOR with two turns back</label>
+    <p><label><input type="checkbox" id="coupled"> Exchange pulses at ring crossings</label></p>
+    <label id="orbitControl" hidden>Centre path <select id="cellOrbit">
+      <option value="0">Fixed</option><option value="2">Trace at ½ speed</option>
+      <option value="4">Trace at ¼ speed</option><option value="8">Trace at ⅛ speed</option>
+      <option value="16">Trace at ¹⁄₁₆ speed</option>
+    </select></label>
+    <div id="cellPreview"></div>
+    <label>Pitch by <select id="cellPitch"><option>Tooth position</option><option>Three-bit neighbourhood</option></select></label>
+  </div>
+  <div id="wheelControls" hidden>
+    <label>Teeth <input id="radix" type="number" min="2" max="5"></label>
+    <label>Layers <input id="depth" type="number" min="1" max="6"></label>
+    <p id="patterns"></p>
+    <label><input type="checkbox" id="inheritPitch"> Carry B’s pitch rise into its children</label><br>
+    <label><input type="checkbox" id="leaves"> Play only the outermost layer</label>
+  </div>
+  <div id="ordinaryLoom">
+  <label>Points <input id="holes" type="number" min="3" max="24"></label>
+  <label id="surfaceControl" hidden>Surface <select id="surface"><option value="">Plane</option><option value="s">Sphere</option><option value="t">Flat torus</option><option value="m">Möbius strip</option></select></label>
+  <label id="layoutWalk" hidden>Outer junctions <input id="split" type="number" min="0" max="11"> (0 = all)</label>
+  <span id="plateLogic"><label>Keep sets of <input id="weight" type="number" min="0" max="25"> (0 = any)</label>
+  <p><select id="operation" aria-label="Combine plates"><option>Odd overlap · XOR</option><option>Any · OR</option><option>All · AND</option></select>
+  <select id="advance" aria-label="Plate sequence"><option>Stack all</option><option>Gray walk</option></select></p>
+  <label><input type="checkbox" id="hub"> Add the centre on odd counts</label></span>
+  <div id="punch"></div>
+  <button id="previous">‹</button> <span id="plate"></span> <button id="nextPlate">›</button>
+  <button id="exampleWalk" hidden>Petersen</button> <button id="addPlate" hidden>Add junction</button> <button id="copyPlate">Copy +1</button> <button id="removePlate">Remove</button>
+  </div>
+  <p id="weaveInfo" role="status"></p>
+  <button id="offLoom">Off</button> <button id="cancelLoom">Cancel</button> <button id="useLoom">Use for new instrument</button>
+</dialog>
 <script>
 'use strict';
 const $ = s => document.querySelector(s);
 const TAU = Math.PI * 2;
 const art = $('#art'), over = $('#over');
+const marks=$('#marks'), mctx=marks.getContext('2d');
 const actx = art.getContext('2d'), octx = over.getContext('2d');
 
 // ---------- dev hooks (see tools/README.md) ----------
@@ -436,7 +727,7 @@ function initAudio() {
 }
 function setMaster() {
   if (!AC) return;
-  master.gain.setTargetAtTime(S.sound && !document.hidden ? 1.1 : 0, AC.currentTime, 0.06);
+  master.gain.setTargetAtTime(S.sound && !S.paused && !document.hidden ? 1.1 : 0, AC.currentTime, 0.06);
 }
 
 function chan(strip, pan) {
@@ -932,6 +1223,7 @@ function listenKit(e) {
         let gap = 1;
         while (gap < 16 && e.pegs[row*16 + (step+gap)%16] === '0') gap++;
         const arc = clamp((pegAngle(step+gap,e.lean)-pegAngle(step,e.lean))/Math.PI,0,1);
+        e.attacks.push(beat);
         SYN[sound](when(beat),vel,pan,{...motion,step,row,edge:1-motion.reach,arc,height});
         at(beat, () => {
           if (!e.pegs || e.dying) return;
@@ -977,6 +1269,741 @@ function drawKit(e,ink,paper) {
   c.restore();
 }
 
+// Each plate is a set of holes, clockwise from the right. Only the current
+// combination and its unplayed points survive between strikes.
+const PETERSEN = 'mw15z5z31z43z86z10cz218z2420z4840z1480z2900z5200';
+const canWeave = v => ['kalimba','keys','bell'].includes(v);
+// A plate is a junction. A shared hole is a pitched, undirected edge.
+// Only explicit incidence creates a connection, never a visual crossover.
+// Surface charts share the normalized coordinates of the gear bed. On the
+// sphere the centre is north and the boundary collapses to the south pole.
+function globe([x,y]) {
+  const r=Math.hypot(x,y), theta=Math.PI*Math.min(1,r);
+  const f=r ? Math.sin(theta)/r : 0;
+  return [x*f,y*f,Math.cos(theta)];
+}
+function surfaceRoute(surface,a,b) {
+  if (surface==='s') {
+    const A=globe(a), B=globe(b);
+    return {d:Math.acos(clamp(A[0]*B[0]+A[1]*B[1]+A[2]*B[2],-1,1)),A,B};
+  }
+  const [x,y]=a;
+  let best={d:Infinity};
+  // Try the unshifted image first to make ties on a cut deterministic.
+  const shifts=[0,-1,1];
+  for (const u of surface ? shifts : [0]) {
+    const flip=surface==='m' && u!==0;
+    for (const v of surface==='t' ? shifts : [0]) {
+      const end=[b[0]+2*u,(flip ? -b[1] : b[1])+2*v];
+      const d=(x-end[0])**2+(y-end[1])**2;
+      if (d<best.d-1e-12) best={d,end,flip,u,v};
+    }
+  }
+  return best;
+}
+// Precompute the visible pieces of a shortest path, including both sides
+// of a wrapped edge. Avoid drawing a chord across the pole or a seam.
+function surfacePath(surface,a,b) {
+  if (!surface) return [[a,b]];
+  const route=surfaceRoute(surface,a,b);
+  if (surface==='s') {
+    const {A,B,d}=route, parts=[[a]];
+    for(let i=1;i<=48;i++) {
+      const t=i/48, f=Math.sin((1-t)*d), g=Math.sin(t*d);
+      const [x,y,z]=A.map((v,j)=>v*f+B[j]*g);
+      const r=Math.hypot(x,y);
+      if (r<1e-10 && z<0) continue;
+      const k=r ? Math.atan2(r,z)/(Math.PI*r) : 0;
+      const p=[x*k,y*k], last=parts.at(-1).at(-1);
+      if (Math.hypot(p[0]-last[0],p[1]-last[1])>1) parts.push([]);
+      parts.at(-1).push(p);
+    }
+    return parts;
+  }
+  const {end,u,v}=route, dx=end[0]-a[0], dy=end[1]-a[1];
+  const cuts=[0,1], parts=[];
+  if (u) cuts.push((u-a[0])/dx);
+  if (v) cuts.push((v-a[1])/dy);
+  cuts.sort((x,y)=>x-y);
+  for (let i=1;i<cuts.length;i++) {
+    const lo=cuts[i-1], hi=cuts[i], mid=(lo+hi)/2;
+    const X=Math.floor((a[0]+dx*mid+1)/2), Y=Math.floor((a[1]+dy*mid+1)/2);
+    parts.push([lo,hi].map(t=>[a[0]+dx*t-2*X,(a[1]+dy*t-2*Y)*(surface==='m' && X ? -1 : 1)]));
+  }
+  return parts;
+}
+function traceRoute(ctx,parts,r) {
+  ctx.beginPath();
+  for (const part of parts) part.forEach(([x,y],i)=>i ? ctx.lineTo(x*r,y*r) : ctx.moveTo(x*r,y*r));
+  ctx.stroke();
+}
+function chartFrame(ctx,s,r) {
+  if (!s) return;
+  ctx.beginPath();
+  if (s==='s') {
+    for (const k of [1/3,2/3,1]) {ctx.moveTo(k*r,0);ctx.arc(0,0,k*r,0,TAU);}
+    for (let i=0;i<8;i++) {ctx.moveTo(0,0);ctx.lineTo(r*Math.cos(i*TAU/8),r*Math.sin(i*TAU/8));}
+  } else {
+    ctx.rect(-r,-r,2*r,2*r);
+    for (const side of [-1,1]) {
+      const dir=s==='m' ? side : 1;
+      ctx.moveTo(side*r-.05*r,dir*.06*r); ctx.lineTo(side*r,-dir*.06*r); ctx.lineTo(side*r+.05*r,dir*.06*r);
+      if (s==='t') {
+        ctx.moveTo(-.06*r,side*r-.05*r); ctx.lineTo(.06*r,side*r); ctx.lineTo(-.06*r,side*r+.05*r);
+      }
+    }
+  }
+  ctx.stroke();
+}
+
+function buildWalk({n,plates,split=0,surface=""}) {
+  const count=plates.length, edges=[], exits=plates.map(()=>[]);
+  let error;
+  const points=plates.map((_,i)=>{
+    const inner=split && i>=split;
+    const a=TAU*(inner ? (i-split)/(count-split) : i/(split || count))-TAU/4;
+    const r=(inner ? .48 : 1)*(surface==='s' ? .72 : surface ? .84 : 1);
+    return [r*Math.cos(a),r*Math.sin(a)];
+  });
+
+  for (let node=0;node<n;node++) {
+    const ends=[];
+    plates.forEach((mask,i)=>{ if (mask & (1<<node)) ends.push(i); });
+    if (!ends.length) continue;
+    if (ends.length!==2) { error ||= 'Pitch '+(node+1)+' needs two ends. Found '+ends.length+'.'; continue; }
+    const [a,b]=ends;
+    if (exits[a].some(edge=>edge.to===b)) error ||= 'Junctions '+(a+1)+' and '+(b+1)+' already share another pitch.';
+    exits[a].push({to:b,node}); exits[b].push({to:a,node});
+    const path=surfacePath(surface,points[a],points[b]);
+    const flip=!!surfaceRoute(surface,points[a],points[b]).flip;
+    edges.push({a,b,node,path,flip});
+  }
+  if (!edges.length) error ||= 'Connect two junctions by punching the same pitch on each.';
+  const reached=new Set([0]);
+  for (const i of reached) for (const {to} of exits[i]) reached.add(to);
+  if (reached.size<count) error ||= 'Connect all junctions to the first, directly or through neighbours.';
+  return {surface,points,edges,exits,error,walkers:[],view:{notes:[]}};
+}
+function walkHits(w,hits,rMax) {
+  return hits.map((hit,i)=>{
+    const {to:from,node:last,reversed=false}=w.walkers[i] || {to:0};
+    const tip=[hit.x/rMax,hit.y/rMax];
+    const options=w.exits[from];
+    let chosen, best=Infinity;
+    for (const edge of options) {
+      if (options.length>1 && edge.node===last) continue;
+      const {d}=surfaceRoute(w.surface,tip,w.points[edge.to]);
+      if (d<best) { best=d; chosen=edge; }
+    }
+    const link=w.edges.find(e=>e.node===chosen.node);
+    const next={...chosen,reversed:reversed!==link.flip};
+    w.walkers[i]=next;
+    const pitch=next.reversed ? w.n-1-next.node : next.node;
+    return {...hit,...next,from,key:loomPitch(w,pitch)};
+  });
+}
+function drawWalk(e,ink,col,hot) {
+  const {points,edges,view,surface}=e.weave, r=surface ? e.size : e.size+10;
+  const notes=view.notes, here=notes.length ? notes.map(h=>h.to) : [0];
+  const xy=i=>points[i].map(x=>x*r);
+  octx.save(); octx.translate(e.x,e.y);
+  octx.lineCap='round'; octx.textAlign='center';
+  function line(path,alpha,width,color) {
+    octx.globalAlpha=e.env*alpha; octx.strokeStyle=color; octx.lineWidth=width;
+    traceRoute(octx,path,r);
+  }
+  octx.globalAlpha=e.env*(surface==='s' ? .19 : .53);
+  octx.lineWidth=1.2; octx.strokeStyle=col;
+  chartFrame(octx,surface,r);
+  for (const {a,b,node,path,flip} of edges) {
+    const near=here.includes(a)||here.includes(b);
+    line(path,near ? .78 : .34,near ? 2 : 1.3,near ? col : 'rgb('+ink+')');
+    if (hot) {
+      const part=path[0], p=part[0], q=part.at(-1);
+      const mid=part.length>2 ? part[Math.floor(part.length/2)] : [(p[0]+q[0])/2,(p[1]+q[1])/2];
+      const pitch=!!notes[0]?.reversed!==flip ? e.weave.n-1-node : node;
+      octx.fillStyle='rgb('+ink+')'; octx.globalAlpha=e.env;
+      octx.fillText(NOTE[mod(loomPitch(e.weave,pitch),12)],mid[0]*r,mid[1]*r-4);
+    }
+  }
+  for (const h of notes) {
+    const link=edges.find(edge=>edge.node===h.node);
+    line(link.path,.95,3+2*e.flash,col);
+    octx.setLineDash([2,5]);
+    line(surfacePath(surface,[h.x*e.scale/r,h.y*e.scale/r],points[h.to]),e.flash,1.4,'rgb('+ink+')');
+    octx.setLineDash([]);
+  }
+  if (surface==='m') {
+    octx.globalAlpha=e.env; octx.fillStyle=col;
+    octx.fillText(notes.length ? notes.map(h=>h.reversed ? '↓' : '↑').join(' ') : '↑',r-12,-r+16);
+  }
+  points.forEach((_,i)=>{
+    const [x,y]=xy(i), lit=here.includes(i);
+    octx.globalAlpha=e.env; octx.fillStyle=lit ? col : 'rgb('+ink+')';
+    octx.beginPath(); octx.arc(x,y,lit ? 6+3*e.flash : 3.5,0,TAU); octx.fill();
+    if (hot) octx.fillText(i+1,x,y+17);
+  });
+  octx.restore();
+}
+
+// The first carrier drives a train of n:1 wheels. Expand angular intervals,
+// not timestamps, so changes to pace and the Lorenz clock move every layer.
+function growWheels(w) {
+  const {radix:n,depth,patterns,leaves}=w;
+  const slots=n**depth, rings=Array.from({length:depth},()=>[]);
+  const teeth=Array.from({length:slots},()=>[]);
+  function grow(kind,row,start,span,rise=0) {
+    const step=span/n;
+    for (let j=0;j<n;j++) {
+      const child=+patterns[kind][j]-1;
+      if (child<0) continue;
+      const slot=start+j*step;
+      const tooth={row,child,slot,step,rise};
+      rings[row].push(tooth);
+      if (!leaves || row===depth-1) teeth[slot].push(tooth);
+      if (row+1<depth) grow(child,row+1,slot,step,rise+child);
+    }
+  }
+  grow(0,0,0,slots);
+  return {slots,rings,teeth,empty:!teeth.some(t=>t.length),view:{notes:[]}};
+}
+// Elementary cellular automata on a circular tape. Bit zero is the first
+// tooth clockwise from the carrier's home position. All reads use one row.
+function neighbourhood(bits,i,n) {
+  return ((bits>>mod(i-1,n)&1)<<2) | ((bits>>i&1)<<1) | (bits>>((i+1)%n)&1);
+}
+function nextCells(w,bits,prior) {
+  let next=w.memory ? prior : 0;
+  for (let i=0;i<w.slots;i++) next^=(w.rule>>neighbourhood(bits,i,w.slots)&1)<<i;
+  return next;
+}
+function advanceCells(w,turn) {
+  while (w.turn<turn) {
+    const next=nextCells(w,w.bits,w.prior)^w.pending;
+    w.pending=0;
+    w.prior=w.bits; w.bits=next; w.turn++;
+    w.history.unshift(next);
+    w.history.length=Math.min(8,w.history.length);
+  }
+}
+function cellTooth(w,slot) {
+  if (!(w.bits & (1<<slot))) return [];
+  const degree=w.local ? neighbourhood(w.bits,slot,w.slots) : slot;
+  return [{slot,degree,row:0,turn:w.turn}];
+}
+function drawCells(e,ink,col,hot) {
+  const w=e.weave, r=e.size, step=TAU/w.slots;
+  // The scheduler may already have prepared the next turn.
+  const skip=Math.max(0,w.turn-Math.floor(e.t/TAU));
+  octx.save(); octx.translate(e.x,e.y); octx.rotate(e.rot);
+  octx.lineCap='round';
+  for(let age=0;age+skip<w.history.length;age++) {
+    const bits=w.history[age+skip], radius=r*(.95-.085*age);
+    for(let i=0;i<w.slots;i++) {
+      const on=bits>>i&1, a=i*step;
+      if (!on && age) continue;
+      const lit=!age && w.view.notes.some(h=>h.tooth.slot===i && h.tooth.turn===w.turn-skip);
+      octx.strokeStyle=lit ? 'rgb('+ink+')' : on ? col : 'rgb('+ink+')';
+      octx.globalAlpha=e.env*(on ? .95/(1+.6*age) : .16);
+      octx.lineWidth=Math.max(1,Math.min(7,r*.053))*(lit ? 1.6 : 1);
+      octx.beginPath(); octx.arc(0,0,radius,a-step*.35,a+step*.35); octx.stroke();
+      if (!age && hot && on) {
+        const d=w.local ? neighbourhood(bits,i,w.slots) : i;
+        octx.save(); octx.rotate(a); octx.translate(r+13,0); octx.rotate(-a-e.rot);
+        octx.fillStyle='rgb('+ink+')'; octx.fillText(NOTE[mod(degMidi(pentDeg(d)),12)],0,3); octx.restore();
+      }
+    }
+  }
+  octx.globalAlpha=e.env; octx.strokeStyle='rgb('+ink+')'; octx.lineWidth=1.5;
+  for(let i=0;i<e.sym;i++) {
+    const a=e.t+TAU*i/e.sym;
+    octx.beginPath(); octx.moveTo(0,0); octx.lineTo(r*Math.cos(a),r*Math.sin(a)); octx.stroke();
+  }
+  octx.restore();
+}
+
+function wheelRadius(w,t) {
+  if (w.cells) return .95;
+  return .32+.66*(t.row+.28+.43*t.child)/w.depth;
+}
+// Contact occurs on the live tracks, not on the gear outlines. A tangent
+// has one contact. Concentric tracks have no isolated point of exchange.
+// A reduced copy of the same gear train carries the axle. Evaluate it
+// at the strike time, including during audio lookahead between frames.
+function orbitCentre(e,t) {
+  const u=t/e.weave.orbit;
+  const pen=clamp(e.p0+e.pAmp*Math.sin(e.phase0+e.penRate*u),0,1.7);
+  const [x,y]=e.penAt(u,pen,e.rot0+e.rotRate*u);
+  return {x:e.hx+.65*e.scale*x,y:e.hy+.65*e.scale*y,size:e.size};
+}
+function centreAt(e,beat) {
+  return e.weave?.orbit ? orbitCentre(e,e.t+aheadL(e,beat)) : e;
+}
+function drawOrbit(e,ink) {
+  octx.save();
+  octx.strokeStyle='rgb('+ink+')'; octx.globalAlpha=.48*e.env;
+  octx.lineWidth=1.2; octx.setLineDash([2,4]); octx.beginPath();
+  for (let i=0;i<=120;i++) {
+    const p=orbitCentre(e,e.t+TAU*e.weave.orbit*i/120);
+    if (i) octx.lineTo(p.x,p.y); else octx.moveTo(p.x,p.y);
+  }
+  octx.stroke(); octx.setLineDash([]);
+  octx.beginPath(); octx.moveTo(e.hx,e.hy); octx.lineTo(e.x,e.y); octx.stroke();
+  octx.beginPath(); octx.arc(e.hx,e.hy,3,0,TAU); octx.stroke(); octx.restore();
+}
+function ringContacts(a,b) {
+  const dx=b.x-a.x, dy=b.y-a.y, d=Math.hypot(dx,dy);
+  const r=.95*a.size, s=.95*b.size;
+  if (!d || d>r+s || d<Math.abs(r-s)) return [];
+  const u=(r*r-s*s+d*d)/(2*d), h=Math.sqrt(Math.max(0,r*r-u*u));
+  return (h<1e-6 ? [0] : [h,-h]).map(v=>({
+    x:a.x+(u*dx-v*dy)/d, y:a.y+(u*dy+v*dx)/d
+  }));
+}
+function contactSlot(e,p,beat) {
+  const c=centreAt(e,beat);
+  const bearing=Math.atan2(p.y-c.y,p.x-c.x)-e.rot-e.rotRate*aheadL(e,beat);
+  const n=e.weave.slots;
+  return mod(Math.floor(bearing*n/TAU+.5+1e-10),n);
+}
+function sendCells(e,hits,beat,rings) {
+  for (const other of rings) {
+    if (other===e) continue;
+    for (const p of ringContacts(centreAt(e,beat),centreAt(other,beat))) {
+      const source=contactSlot(e,p,beat);
+      if (!hits.some(h=>h.tooth.slot===source)) continue;
+      const w=other.weave, bit=1<<contactSlot(other,p,beat);
+      w.pending^=bit;
+      at(beat,()=>{
+        if(other.weave!==w) return;
+        pulses.push({x:p.x,y:p.y,r:3,a:1,col:colorAt(e.pal,e.hue),grow:54});
+      });
+    }
+  }
+}
+// Unwrap the bearing of the line between two axles. One full relative
+// revolution is one link on closure. Backtracking unwinds the same memory.
+// Advance on a fixed beat grid, then evaluate the fraction at the strike.
+// Audio lookahead must never commit future positions to the shared state.
+function windingAt(pair,beat,commit=false) {
+  const {a,b}=pair;
+  let {angle,turns,tick}=pair;
+  function sample(t) {
+    const p=centreAt(a,t), q=centreAt(b,t);
+    const dx=p.x-q.x, dy=p.y-q.y;
+    if(Math.hypot(dx,dy)<1e-7*(a.size+b.size)) {
+      angle=null; turns=0; return; // bearing undefined at a collision
+    }
+    const next=Math.atan2(dy,dx);
+    if(angle!==null) turns+=Math.atan2(Math.sin(next-angle),Math.cos(next-angle))/TAU;
+    angle=next;
+  }
+  while(tick/64<=beat) sample(tick++/64);
+  if(commit) Object.assign(pair,{angle,turns,tick});
+  else sample(beat);
+  return turns;
+}
+// Express C in the moving frame A=0, B=1. A crossing of either exterior
+// real ray adds a letter to a two-generator word. Keep its signed lattice
+// area, not the whole word. XYX⁻¹Y⁻¹ encloses one square, XX⁻¹YY⁻¹ none.
+function crossRay(s,x,y) {
+  if(s.y!==null && (s.y<0)!==(y<0)) {
+    const cut=s.x+(x-s.x)*s.y/(s.y-y);
+    const direction=y<0 ? -1 : 1;
+    const du=cut<0 ? -direction : 0, dv=cut>1 ? direction : 0;
+    s.twiceArea+=s.u*dv-s.v*du;
+    s.u+=du; s.v+=dv;
+  }
+  s.x=x; s.y=y;
+}
+function sampleTriangle(s,a,b,c) {
+  const dx=b.x-a.x, dy=b.y-a.y, px=c.x-a.x, py=c.y-a.y;
+  const norm=dx*dx+dy*dy;
+  if(Math.min(norm,px*px+py*py,(px-dx)**2+(py-dy)**2)<1e-12*MIN*MIN) {
+    s.y=null; s.u=s.v=s.twiceArea=0;
+    return;
+  }
+  crossRay(s,(dx*px+dy*py)/norm,(dx*py-dy*px)/norm);
+}
+function triangleAt(trio,beat,commit=false) {
+  const s=commit ? trio : {...trio};
+  const sample=t=>sampleTriangle(s,centreAt(s.a,t),centreAt(s.b,t),centreAt(s.c,t));
+  while(s.tick/64<=beat) sample(s.tick++/64);
+  if(!commit) sample(beat);
+  // Only a closed walk on the letter lattice has an unambiguous area.
+  return s.u || s.v ? 0 : s.twiceArea/2;
+}
+function trackTriangles(moving) {
+  for(const e of moving) e.triangles=[];
+  for(let i=0;i<moving.length;i++) for(let j=0;j<i;j++) for(let k=0;k<j;k++) {
+    const a=moving[k], b=moving[j], c=moving[i];
+    const groups=a.weave.groups ??= new WeakMap();
+    if(!groups.has(b.weave)) groups.set(b.weave,new WeakMap());
+    const group=groups.get(b.weave);
+    let trio=group.get(c.weave);
+    if(!trio) {
+      trio={a,b,c,tick:Math.ceil(Math.max(0,beatPos-dBeat)*64),y:null,u:0,v:0,twiceArea:0};
+      group.set(c.weave,trio);
+    }
+    triangleAt(trio,beatPos,true);
+    a.triangles.push(trio); b.triangles.push(trio); c.triangles.push(trio);
+  }
+}
+function soundTriangles(e,beat,time,hz,level) {
+  // Both directions share a lower octave. The fifth above it moves
+  // up one octave for positive area. Bound the mix across all triples.
+  let positive=0,negative=0,pan=0;
+  for(const trio of e.triangles) {
+    const area=triangleAt(trio,beat);
+    if(!area) continue;
+    const weight=Math.abs(area);
+    if(area>0) positive+=weight; else negative+=weight;
+    for(const p of [trio.a,trio.b,trio.c]) pan+=weight*(2*centreAt(p,beat).x/W-1)/3;
+  }
+  const sum=positive+negative;
+  if(!sum) return;
+  const out=chan(e.voice,pan/sum);
+  const gain=.059*level, decay=4+2*sum/(1+sum);
+  ringMode(out,time,hz/2,gain*.65,.15,decay);
+  ringMode(out,time,hz*1.5,gain*positive/sum,.19,decay);
+  ringMode(out,time,hz*.75,gain*negative/sum,.19,decay);
+}
+function trackWindings(rings) {
+  const moving=rings.filter(e=>e.weave.orbit).sort((a,b)=>a.born-b.born);
+  trackTriangles(moving);
+  for(const e of moving) e.resonators=[];
+  for(let i=0;i<moving.length;i++) for(let j=0;j<i;j++) {
+    const a=moving[i], b=moving[j];
+    const pairs=a.weave.pairs ??= new WeakMap();
+    let pair=pairs.get(b.weave);
+    if(!pair) {
+      pair={a,b,angle:null,turns:0,tick:Math.ceil(Math.max(0,beatPos-dBeat)*64)};
+      pairs.set(b.weave,pair);
+    }
+    windingAt(pair,beatPos,true);
+    a.resonators.push(pair); b.resonators.push(pair);
+  }
+}
+function soundWinding(e,beat,time,midi,level) {
+  const sends=[];
+  let total=0;
+  for(const pair of e.resonators) {
+    const other=pair.a===e ? pair.b : pair.a;
+    const turns=windingAt(pair,beat);
+    const weight=Math.min(1,Math.abs(turns));
+    if(weight<.001) continue;
+    sends.push({other,weight,turns});
+    total+=weight;
+  }
+  // Share a bounded amount of energy among the receivers. The played
+  // fundamental survives in both directions, with opposite octave colours.
+  const hz=mtof(midi);
+  if(e.triangles.length) soundTriangles(e,beat,time,hz,level);
+  for(const {other,weight,turns} of sends) {
+    const out=chan(other.voice,2*centreAt(other,beat).x/W-1);
+    const gain=.084*level*weight/Math.max(1,total);
+    const decay=1.6+3.4*weight;
+    ringMode(out,time,hz,gain,.065,decay);
+    ringMode(out,time,turns>0 ? hz*2 : hz/2,gain*.65,.09,decay*.8);
+  }
+}
+
+// Merge coupled scans in musical time. Commit every coincident revolution
+// before sending pulses so simultaneous strikes always affect the next turn.
+function listenGarden() {
+  const rings=[], events=[];
+  for(const e of ENG) {
+    if (!e.weave?.coupled) e.listen();
+    else if (!e.dying) { rings.push(e); scanWheels(e,events); }
+  }
+  trackWindings(rings);
+  events.sort((a,b)=>a.beat-b.beat);
+  for(let i=0;i<events.length;) {
+    let j=i;
+    while(j<events.length && events[j].beat-events[i].beat<1e-7) {
+      const {e,k,turn}=events[j++];
+      advanceCells(e.weave,Math.floor(k/turn));
+    }
+    for(;i<j;i++) strikeWheel(events[i],rings);
+  }
+}
+function drawContacts(ink) {
+  const rings=ENG.filter(e=>!e.dying && e.weave?.coupled);
+  if (rings.length<2) return;
+  octx.save();
+  for(const [i,a] of rings.entries()) for(const b of rings.slice(i+1)) {
+    for(const p of ringContacts(a,b)) {
+      octx.globalAlpha=Math.min(a.env,b.env)*.9;
+      octx.lineWidth=1.5; octx.strokeStyle='rgb('+ink+')';
+      octx.beginPath(); octx.arc(p.x,p.y,5,0,TAU); octx.stroke();
+      for (const e of [a,b]) {
+        const angle=Math.atan2(e.y-p.y,e.x-p.x);
+        octx.strokeStyle=colorAt(e.pal,e.hue); octx.lineWidth=3;
+        octx.beginPath(); octx.arc(p.x,p.y,8,angle-.76,angle+.76); octx.stroke();
+      }
+    }
+  }
+  octx.restore();
+}
+
+function scanWheels(e,events) {
+  const w=e.weave;
+  if (e.dying || w.empty) return;
+  const stop=e.t+aheadL(e,beatPos+.12/spb());
+  const start=Math.max(e.scanned,e.t-.2*e.rate);
+  e.scanned=stop;
+  // Integer coordinates keep coincident mirror strikes on a single attack.
+  const turn=w.slots*e.sym, unit=TAU/turn;
+  for(let k=Math.ceil(start/unit-1e-8);k<Math.ceil(stop/unit-1e-8);k++) {
+    const off=k*unit-e.t;
+    const event={e,k,turn,unit,off};
+    if (events) events.push({...event,beat:strikeL(e,off)});
+    else {
+      if (w.cells) advanceCells(w,Math.floor(k/turn));
+      strikeWheel(event);
+    }
+  }
+}
+function strikeWheel({e,k,turn,unit,off,beat},rings) {
+  const w=e.weave, hits=[];
+  for(let arm=0;arm<e.sym;arm++) {
+    const j=mod(k+arm*w.slots,turn);
+    if (j%e.sym) continue;
+    for(const tooth of w.cells ? cellTooth(w,j/e.sym) : w.teeth[j/e.sym]) {
+      const a=j*unit+e.rot+off*e.rotRate, r=wheelRadius(w,tooth)*e.rMax;
+      const hit=penHits([r*Math.cos(a),r*Math.sin(a)],1)[0];
+      const degree=w.cells ? tooth.degree : 2*tooth.row+tooth.child+(w.inherit ? tooth.rise : 0);
+      hits.push({...hit,tooth,key:degMidi(pentDeg(degree))-12});
+    }
+  }
+  if (!hits.length) return;
+  e.trigger(e.pointAtOffset(off),off,true,hits);
+  if (rings) sendCells(e,hits,beat,rings);
+}
+function drawWheels(e,ink,col) {
+  const w=e.weave, r=e.size;
+  octx.save(); octx.translate(e.x,e.y); octx.rotate(e.rot);
+  octx.lineCap='round';
+  for (const ring of w.rings) for (const t of ring) {
+    const a=TAU*t.slot/w.slots, span=TAU*t.step/w.slots;
+    const radius=r*wheelRadius(w,t);
+    const lit=w.view.notes.some(h=>h.tooth===t);
+    octx.strokeStyle=t.child ? colorAt(e.pal,e.hue+.47) : col;
+    octx.globalAlpha=e.env*(lit ? 1 : w.leaves && t.row<w.depth-1 ? .22 : .57);
+    octx.lineWidth=Math.min(5,r*.16/w.depth,radius*span*.22);
+    octx.beginPath(); octx.arc(0,0,radius,a,a+span*.83); octx.stroke();
+    octx.fillStyle=octx.strokeStyle;
+    octx.beginPath(); octx.arc(radius*Math.cos(a),radius*Math.sin(a),lit ? 3+3*e.flash : 1.6,0,TAU); octx.fill();
+  }
+  for(let arm=0;arm<e.sym;arm++) {
+    const a=e.t+arm*TAU/e.sym;
+    octx.strokeStyle='rgb('+ink+')'; octx.lineWidth=1.3; octx.globalAlpha=e.env*.92;
+    octx.beginPath(); octx.moveTo(0,0); octx.lineTo(r*Math.cos(a),r*Math.sin(a)); octx.stroke();
+  }
+  // One dial per active generation. The child completes a revolution
+  // as its parent advances one tooth. A rest disengages the train below it.
+  const dial=r*.26/Math.max(2,w.depth);
+  let phase=mod(e.t/TAU,1), kind=0;
+  for (let row=0;row<w.depth;row++) {
+    octx.save(); octx.translate((row-(w.depth-1)/2)*2*dial,0);
+    octx.lineWidth=1; octx.globalAlpha=e.env*.85;
+    octx.beginPath(); octx.arc(0,0,dial,0,TAU); octx.stroke();
+    for (let i=0;i<w.radix;i++) {
+      const tooth=+w.patterns[kind][i];
+      if (!tooth) continue;
+      octx.fillStyle=tooth===1 ? col : colorAt(e.pal,e.hue+.47);
+      const angle=TAU*i/w.radix;
+      octx.beginPath(); octx.arc(dial*Math.cos(angle),dial*Math.sin(angle),2,0,TAU); octx.fill();
+    }
+    octx.rotate(phase*TAU); octx.beginPath(); octx.moveTo(0,0); octx.lineTo(dial,0); octx.stroke();
+    octx.restore();
+    phase*=w.radix;
+    kind=+w.patterns[kind][Math.floor(phase)]-1;
+    if (kind<0) break;
+    phase%=1;
+  }
+  octx.restore();
+}
+
+function readLoom(s) {
+  if (/^mc\d{1,2}z\d{1,3}z[0-7]z[0-9a-f]{1,6}(?:z(?:2|4|8|16))?$/.test(s)) {
+    const [size,code,flags,hex,orbit]=s.slice(2).split('z');
+    if (orbit && !(flags&4)) return null;
+    const slots=+size, rule=+code, seed=parseInt(hex,16);
+    if (slots<3 || slots>24 || rule>255 || seed>=2**slots || (!seed && !(rule&1) && !(flags&4))) return null;
+    return {cells:true,slots,rule,seed,orbit:+orbit||0,local:!!(flags&1),memory:!!(flags&2),coupled:!!(flags&4)};
+  }
+  if (/^mr[1-6][0-3]z[012]{2,5}z[012]{2,5}$/.test(s)) {
+    const [,a,b]=s.split('z'), radix=a.length, depth=+s[2];
+    if (radix!==b.length || radix**depth>64) return null;
+    const w={recursive:true,radix,depth,leaves:!!(s[3]&1),inherit:!!(s[3]&2),patterns:[a,b]};
+    return growWheels(w).empty ? null : w;
+  }
+  if (/^mw[stm]?\d{1,2}z\d{1,2}(z[0-9a-f]{1,6}){2,12}$/.test(s)) {
+    const surface=/[stm]/.test(s[2]) ? s[2] : '';
+    const [size,outer,...data]=s.slice(2+surface.length).split('z');
+    const n=+size, split=+outer, plates=data.map(x=>parseInt(x,16));
+    if (n<3 || n>24 || split>=plates.length || plates.some(p=>p>=2**n)) return null;
+    const design={walk:true,n,split,surface,plates,hub:0,op:0,gray:0,weight:0};
+    return buildWalk(design).error ? null : design;
+  }
+  if (!/^ms?\d{1,2}z[012]z[01]z[01]z\d{1,2}(z[0-9a-f]{1,6}){1,12}$/.test(s)) return null;
+  const spokes=s.startsWith('ms');
+  const a = s.slice(spokes ? 2 : 1).split('z'), [n,op,gray,hub,weight] = a.slice(0,5).map(Number);
+  const plates = a.slice(5).map(p => parseInt(p,16));
+  if (n<3 || n>24 || weight>n+hub || plates.some(p => p>=2**n)) return null;
+  return {n,op,gray,hub,weight,plates,spokes};
+}
+function loomCode(w) {
+  if (w.cells) return 'mc'+[w.slots,w.rule,+w.local+2*w.memory+(w.coupled ? 4 : 0),w.seed.toString(16),...(w.coupled && w.orbit ? [w.orbit] : [])].join('z');
+  const {n,op,gray,hub,weight,plates,spokes,walk,split,surface}=w;
+  if (w.recursive) return 'mr'+w.depth+((w.leaves ? 1 : 0)+(w.inherit ? 2 : 0))+'z'+w.patterns.join('z');
+  if (walk) return 'mw'+(surface || '')+[n,split || 0,...plates.map(p=>p.toString(16))].join('z');
+  return (spokes ? 'ms' : 'm')+[n,op,gray,hub,weight,...plates.map(p=>p.toString(16))].join('z');
+}
+function nextWeave(w) {
+  const {n,op,gray,hub,weight,plates} = w;
+  const all = (1<<plates.length)-1;
+  for (let tries=0; tries<(gray ? all : 1); tries++) {
+    w.step = (w.step || 0)%all+1;
+    const selected = gray ? w.step ^ (w.step>>1) : all;
+    let mask = op===2 ? (1<<n)-1 : 0;
+    for (let j=0;j<plates.length;j++) if (selected & (1<<j)) {
+      const p = plates[j];
+      mask = op===0 ? mask ^ p : op===1 ? mask | p : mask & p;
+    }
+    let size = 0;
+    for (let x=mask;x;x&=x-1) size++;
+    if (hub && size%2) { mask |= 1<<n; size++; }
+    if (size && (!weight || weight===size)) {
+      w.selected = selected;
+      w.mask = w.remaining = mask;
+      return true;
+    }
+  }
+  return false;
+}
+function makeWeave(code) {
+  const w = readLoom(code);
+  if (!w) return null;
+  if (w.cells) return Object.assign(w,{turn:0,pending:0,bits:w.seed,prior:0,history:[w.seed],view:{notes:[]}});
+  if (w.recursive) return Object.assign(w,growWheels(w));
+  if (w.walk) return Object.assign(w,buildWalk(w));
+  w.points = Array.from({length:w.n+w.hub},(_,i)=>{
+    const a = TAU*i/w.n;
+    return i===w.n ? [0,0] : [Math.cos(a),Math.sin(a)];
+  });
+  w.empty = !nextWeave(w);
+  if (w.spokes) w.view={mask:w.mask,remaining:w.remaining};
+  return w;
+}
+function loomPitch(w,i) {
+  return degMidi(pentDeg(i===w.n ? -1 : i+w.hub))-12;
+}
+function pluck(w,hits,rMax) {
+  if (!w.remaining && !w.empty) nextWeave(w);
+  const notes = [];
+  for (const hit of hits) {
+    if (!w.remaining) break;
+    let best = Infinity, node;
+    for (let i=0;i<w.points.length;i++) if (w.remaining & (1<<i)) {
+      const [x,y] = w.points[i], d = (x-hit.x/rMax)**2+(y-hit.y/rMax)**2;
+      if (d<best) { best=d; node=i; }
+    }
+    w.remaining &= ~(1<<node);
+    notes.push({...hit,node,key:loomPitch(w,node)});
+  }
+  return notes;
+}
+// Intersect the pen path with radial strings. Bracket each crossing in the
+// same angular steps used for drawing extrema, then refine on the real curve.
+function scanSpokes(e,target) {
+  const w=e.weave;
+  if (w.empty || e.dying) return;
+  const step=Math.min(e.lstep,TAU/(4*w.n));
+  const slope=d=>{
+    const h=step*.001, a=e.pointAtOffset(d-h), b=e.pointAtOffset(d+h);
+    return (b[0]-a[0])*(b[0]+a[0])+(b[1]-a[1])*(b[1]+a[1]);
+  };
+  e.tl=Math.max(e.tl,e.t);
+  let p=e.pointAtOffset(e.tl-e.t), prior=w.hub && slope(e.tl-e.t);
+  for(let guard=0;e.tl<target && guard<600;guard++) {
+    const from=e.tl-e.t, to=from+step, q=e.pointAtOffset(to);
+    const events=[];
+    function root(fn,positive) {
+      let a=from,b=to;
+      for(let i=0;i<17;i++) {
+        const m=(a+b)/2;
+        if ((fn(m)>0)===positive) a=m; else b=m;
+      }
+      return (a+b)/2;
+    }
+    if (w.hub) {
+      const now=slope(to);
+      if (prior<0 && now>=0) events.push({off:root(slope,false),node:w.n,copy:0});
+      prior=now;
+    }
+    for (let copy=0;copy<e.sym;copy++) {
+      const angle=copy*TAU/e.sym, c=Math.cos(angle), s=Math.sin(angle);
+      for (let node=0;node<w.n;node++) {
+        const [x,y]=w.points[node], u=x*c+y*s, v=y*c-x*s;
+        const a=u*p[1]-v*p[0], b=u*q[1]-v*q[0];
+        if (!(a<0 && b>=0 || a>0 && b<=0)) continue;
+        const off=root(d=>{const [X,Y]=e.pointAtOffset(d);return u*Y-v*X;},a>0);
+        const [X,Y]=e.pointAtOffset(off);
+        // A pass through the axle has no bearing. It cannot rake every string.
+        if (u*X+v*Y>e.rMax*1e-6) events.push({off,node,copy});
+      }
+    }
+    events.sort((a,b)=>a.off-b.off);
+    for(let i=0;i<events.length;) {
+      const {off}=events[i], tip=e.pointAtOffset(off), pens=penHits(tip,e.sym), notes=[];
+      while(i<events.length && events[i].off-off<step/65536) {
+        const {node,copy}=events[i++];
+        if (!(w.remaining & (1<<node))) continue;
+        w.remaining &= ~(1<<node);
+        notes.push({...pens[copy],node,key:loomPitch(w,node)});
+      }
+      if (!notes.length) continue;
+      e.trigger(tip,off,true,notes);
+      if (!w.remaining) {
+        nextWeave(w);
+        const view={mask:w.mask,remaining:w.remaining,notes};
+        at(strikeL(e,off),()=>{w.view=view;});
+      }
+    }
+    e.arcLength+=Math.hypot(q[0]-p[0],q[1]-p[1]);
+    p=q; e.tl+=step;
+  }
+}
+
+function drawWeave(e,ink,col,hot) {
+  if (e.weave.cells) return drawCells(e,ink,col,hot);
+  if (e.weave.recursive) return drawWheels(e,ink,col);
+  if (e.weave.walk) return drawWalk(e,ink,col,hot);
+  const w=e.weave, view=w.view || w, r=e.size+10;
+  octx.save(); octx.translate(e.x,e.y);
+  octx.fillStyle=octx.strokeStyle=col;
+  for (const hit of view.notes || []) {
+    const [x,y]=w.points[hit.node];
+    octx.globalAlpha=e.env*e.flash; octx.lineWidth=2;
+    octx.beginPath(); octx.moveTo(hit.x*e.scale,hit.y*e.scale); octx.lineTo(x*r,y*r); octx.stroke();
+  }
+  for (const [i,[x,y]] of w.points.entries()) {
+    const bit=1<<i, lit=view.remaining & bit, active=view.mask & bit;
+    if (lit && w.spokes && i<w.n) {
+      octx.globalAlpha=e.env*.34; octx.lineWidth=1;
+      octx.beginPath(); octx.moveTo(0,0); octx.lineTo(x*r,y*r); octx.stroke();
+    }
+    octx.fillStyle=active ? col : 'rgb('+ink+')';
+    octx.globalAlpha=e.env*(lit ? 1 : active ? .56 : .28);
+    octx.beginPath(); octx.arc(x*r,y*r,lit ? 5 : active ? 4 : 2,0,TAU);
+    if (active && !lit) octx.stroke(); else octx.fill();
+    if (hot && active) octx.fillText(NOTE[mod(loomPitch(w,i),12)],x*(r-16),y*(r-16)+3);
+  }
+  octx.restore();
+}
+
 class Machine {
   constructor(x, y, d) {
     this.hx = x; this.hy = y; this.x = x; this.y = y; this.px = x; this.py = y;
@@ -991,8 +2018,9 @@ class Machine {
     this.links = [];
     this.apply(d);
   }
-  // a machine is exactly what the top bar says: every knob there lands here
-  apply(d) {
+  // Preserve carrier identity and the running pattern during a live edit.
+  apply(d,live=false) {
+    const previous={loom:this.loom,voice:this.voice,wing:this.wing,rate:this.rate,t:this.t,scanned:this.scanned};
     if (d.voice !== 'pad') this.stopDrone();
     this.voice = d.voice;
     this.cfg = { ring: d.ring, count: d.count, gears: d.gears.map(g => ({ ...g })) };
@@ -1002,7 +2030,8 @@ class Machine {
     this.sizeF = d.size; this.size = d.size * field().unit; this.pace = d.pace;
     this.period = d.period || 0;
     this.wing = d.wing || 0;
-    this.thread = d.thread || 0;
+    this.loom = canWeave(d.voice) && readLoom(d.loom) ? d.loom : null;
+    this.thread = this.loom ? 0 : d.thread || 0;
     this.pegs = d.voice === 'drums' ? d.pegs : null;
     this.lean = d.lean || 0;
     if (d.bearing != null) this.rot = d.bearing;
@@ -1010,11 +2039,21 @@ class Machine {
     this.rot0 = this.rot = mod(this.rot, TAU);
     this.phase0 = this.penPh = mod(this.penPh, TAU);
     this.t = 0; this.tl = 0; this.avgLen = 1; this.prevR = 0; this.prevD = 0; this.rNow = 0.5;
-    this.born = ++SEQ;
-    this.setPal(); this.fit(); this.measure();
+    if(!live) this.born = ++SEQ;
+    this.setPal(); this.fit();
+    const same=live && this.loom===previous.loom && this.voice===previous.voice;
+    this.measure(live,same);
+    if(live) {
+      const steady=previous.rate===this.rate && previous.wing===this.wing;
+      this.t=steady ? previous.t : warpL(this,beatPos)*this.rate;
+      this.tl=this.t;
+      this.scanned=steady && same ? previous.scanned : this.t;
+      this.rot=this.rot0+this.rotRate*this.t;
+      this.penPh=this.phase0+this.penRate*this.t;
+    }
   }
   design() {
-    return { voice: this.voice, ring: this.cfg.ring, count: this.cfg.count, gears: this.cfg.gears.map(g => ({ ...g })),
+    return { loom:this.loom, voice: this.voice, ring: this.cfg.ring, count: this.cfg.count, gears: this.cfg.gears.map(g => ({ ...g })),
       pen: this.p0, wobble: this.pAmp, spin: this.spin, size: this.sizeF, pace: this.pace, sym: this.sym, period: this.period, wing: this.wing, thread: this.thread, petals: this.petals, pegs: this.pegs, lean: this.lean,
       bearing: this.rot0, phase: this.phase0, penRate: this.penRate };
   }
@@ -1036,7 +2075,9 @@ class Machine {
   }
   // Choose the next power of two above the mean outer-turn count per revolution.
   // Five and seven lobes both take eight beats at 1×. Neither is rounded to the beat.
-  measure() {
+  measure(live=false,same=false) {
+    if(!live) { this.trail=[]; this.beads=[]; this.attacks=[]; }
+    if(!same) { this.resonators=[]; this.weave=makeWeave(this.loom); }
     const G = this.G, span = TAU * Math.min(G.L, 6), N = 5000;
     let pr = 0, pd = 0, hits = 0;
     for (let i = -1; i <= N; i++) {
@@ -1047,14 +2088,17 @@ class Machine {
     this.rho = Math.max(hits, 1) / span;
     const lobes = Math.max(1, hits / Math.min(G.L, 6));
     this.cycle = this.period || 2 ** Math.ceil(Math.log2(lobes - 1e-7)) / this.pace;
+    if ((this.weave?.recursive || this.weave?.cells)) this.cycle=Math.max(this.cycle,this.weave.slots*this.sym/8);
     this.rate = TAU / this.cycle;
     const fast = Math.max(1, ...G.coef.map(Math.abs));
     this.lstep = Math.min(1 / (this.rho * 40), TAU / (16 * fast));
-    this.bassStrings = new Map();
-    this.ringing = new Map();
-    this.strokeTime = -Infinity;
-    this.energyLeft = 1;
-    this.bowBeat = undefined; this.bowDrive = null;
+    if(!same) {
+      this.bassStrings = new Map();
+      this.ringing = new Map();
+      this.strokeTime = -Infinity;
+      this.energyLeft = 1;
+      this.bowBeat = undefined; this.bowDrive = null;
+    }
     this.scanned = this.t; this.tl = this.t; this.prevQ = null; this.prevD = 0; this.arcLength = 0;
     // spin turns the figure by a fixed angle per beat, so the pattern walks round the note ring: at full spin, a new note every bar or two
     this.rotRate = this.spin * 0.01 / this.rate;
@@ -1070,15 +2114,21 @@ class Machine {
     const d = this.drift;
     const tx = this.hx + d.ax * Math.sin(this.age * d.fx + d.p), ty = this.hy + d.ay * Math.sin(this.age * d.fy + d.p * 1.7);
     const k = this === grabbed ? 1 : Math.min(1, dt * 3);
-    if (S.aspect || this.pegs) { this.x = this.hx; this.y = this.hy; }
+    if (this.weave?.orbit) {
+      const p=orbitCentre(this,this.t-aheadL(this,beatPos-dBeat));
+      this.x=p.x; this.y=p.y;
+      if (!this.t) {this.px=this.x;this.py=this.y;}
+    } else if (S.aspect || this.pegs) { this.x = this.hx; this.y = this.hy; }
     else { this.x += (tx - this.x) * k; this.y += (ty - this.y) * k; }
     this.flash *= Math.pow(0.02, dt);
     this.hue += dBeat * 0.012;
   }
   // Predict the next radial extrema on the audio clock before the ink reaches them.
   listen() {
+    if ((this.weave?.recursive || this.weave?.cells)) return scanWheels(this);
     if (this.pegs) return listenKit(this);
     const target = this.t + aheadL(this, beatPos + 0.12 / spb()) + 2 * this.lstep;
+    if (this.weave?.spokes) return scanSpokes(this,target);
     if (this.petals && !this.prevQ && this.tl === 0) {
       // Bracket a tip exactly at the start of a turn, including the downbeat.
       this.tl = -3 * this.lstep;
@@ -1134,11 +2184,19 @@ class Machine {
     this.strokeTime = time;
     return Math.sqrt(energy);
   }
-  trigger(q, off, outer) {
+  trigger(q, off, outer, crossings) {
     if (this.dying || (!outer && !this.petals && !VOICES[this.voice].inward)) return;
+    if (this.weave && !outer) return;
     const beat = strikeL(this, off);
     const recovery = this.rebound(T0 + beat * spb());
-    const hits = penHits(q, this.sym);
+    let hits = penHits(q, this.sym);
+    if (this.weave) {
+      const w=this.weave;
+      hits=w.walk ? walkHits(w,hits,this.rMax) : crossings || pluck(w,hits,this.rMax);
+      if (!hits.length) return;
+      const view={mask:w.mask,remaining:w.remaining,notes:hits};
+      at(beat,()=>{w.view=view;});
+    }
     const motion = this.motionAt(q, off, beat);
     motion.recovery = recovery;
     motion.pen = clamp(this.p0 + this.pAmp * Math.sin(this.penPh + this.penRate * off), 0, 1.7);
@@ -1148,7 +2206,11 @@ class Machine {
     const impact = this.petals
       ? (outer ? .83 * motion.reach : .74 * (1 - motion.reach)) * (.8 + .4 * motion.speed)
       : this.env * (0.61 + 0.48 * Math.sqrt(motion.speed)) * (outer ? motion.reach : 0.74 * (1 - motion.reach) * Math.sqrt(innerWeight));
-    const vel = impact * recovery;
+    // A string crossing is driven by transverse motion, even near the centre.
+    // Wheel teeth are already engaged on the downbeat, before the ink fades in.
+    const vel = (this.weave?.recursive || this.weave?.cells)
+      ? (.48+.45*motion.speed+.17*motion.reach)*recovery
+      : crossings ? this.env * Math.sqrt(motion.speed) * recovery : impact * recovery;
     const midi = this.soundHits(hits, outer, beat, vel, audible() ? when(beat) : null, motion);
     if (outer && S.resonate) resonate(this, hits, beat, vel);
     at(beat, () => {
@@ -1156,14 +2218,17 @@ class Machine {
       if (outer && !this.dying) meeting(this, q, beat);
     });
     // overlapping machines answer each other: a neighbour echoes the note in its own voice
-    if (outer && midi !== null && this.links.length) {
+    if (!this.weave && outer && midi !== null && this.links.length) {
       const x = this.x + q[0] * this.scale, y = this.y + q[1] * this.scale;
       const distance = o => Math.hypot(x - o.x, y - o.y) / o.size;
       const o = this.links.reduce((a, b) => distance(a) < distance(b) ? a : b);
       if (distance(o) > 1) return;
       const b2 = beat + 0.75;
-      if (MELODIC.has(o.voice) && o.env > 0.5) {
-        if (audible()) play(o.voice, fold(midi, ECHO_LO[o.voice], 24), when(b2), vel * 0.5, (o.x / W) * 2 - 1);
+      if (!o.weave && MELODIC.has(o.voice) && o.env > 0.5) {
+        if (audible()) {
+          o.attacks.push(b2);
+          play(o.voice, fold(midi, ECHO_LO[o.voice], 24), when(b2), vel * 0.5, (o.x / W) * 2 - 1);
+        }
         const col = colorAt(this.pal, this.hue), dur = (b2 - beat) * spb() * 1000;
         at(beat, () => sparks.push({ a: this, b: o, t0: performance.now(), dur, col }));
         at(b2, () => { o.flash = Math.max(o.flash, 0.7); pulses.push({ x: o.x, y: o.y, r: o.size * 0.3, a: 0.5, col, grow: 70 }); });
@@ -1176,13 +2241,15 @@ class Machine {
     for (const [c, hit] of hits.entries()) {
       const drum = this.voice === 'drums';
       const petal = this.petals && petalIndex(hit.x,hit.y);
-      const key = this.petals ? (outer ? KIT[+this.petals[petal]] : 'hat') : drum ? drumAt(hit.sector) : pitchAt(this, hit.sector, outer, beat, c, hit.y / this.rMax);
+      const key = hit.key ?? (this.petals ? (outer ? KIT[+this.petals[petal]] : 'hat') : drum ? drumAt(hit.sector) : pitchAt(this, hit.sector, outer, beat, c, hit.y / this.rMax));
       if (!c && !drum) midi = key;
       // Two pens striking the same string together make one attack. Both still light up.
       if (time === null || played.has(key)) continue;
       played.add(key);
-      const level = vel * (c ? 0.36 : 1) / Math.sqrt(1 + 0.23 * (hits.length - 1));
-      const pan = 2 * (this.x + hit.x * this.scale) / W - 1;
+      this.attacks.push(beat);
+      const level = hit.tooth ? vel * (this.weave.leaves ? 1 : .83 ** hit.tooth.row) / Math.sqrt(1+.4*(hits.length-1)) : vel * (c ? 0.36 : 1) / Math.sqrt(1 + 0.23 * (hits.length - 1));
+      const pan = 2 * (centreAt(this,beat).x + hit.x * this.scale) / W - 1;
+      if (!drum && this.resonators.length && STRIP[this.voice]) soundWinding(this,beat,time,key,level);
       if (drum) {
         const edge = this.petals ? Math.abs(Math.sin(4*Math.atan2(hit.y,hit.x))) : drumEdge(hit);
         SYN[key](time, level * (1 - 0.34 * edge), pan, { ...motion, edge, ...(this.petals && {outer, petal, height: outer ? 2 : 1}) });
@@ -1206,23 +2273,23 @@ class Machine {
     if (this.env <= 0) return;
     this.flash = Math.max(this.flash, Math.min(1, vel * 1.3));
     const col = colorAt(this.pal, this.hue + 0.22);
-    actx.save();
-    actx.globalCompositeOperation = S.theme === 'paper' ? 'multiply' : 'lighter';
-    actx.fillStyle = col; actx.strokeStyle = col; actx.lineWidth = 1;
+    mctx.save();
+    mctx.globalCompositeOperation = S.theme === 'paper' ? 'multiply' : 'lighter';
+    mctx.fillStyle = col; mctx.strokeStyle = col; mctx.lineWidth = 1;
     for (const [c, hit] of hits.entries()) {
       const soft = c ? 0.6 : 1;
       if (this.petals) {
         const key = outer ? +this.petals[petalIndex(hit.x,hit.y)] : 2;
-        actx.fillStyle = actx.strokeStyle = (S.theme === 'paper' ? paperPegs : pegColors)[key];
+        mctx.fillStyle = mctx.strokeStyle = (S.theme === 'paper' ? paperPegs : pegColors)[key];
       }
       this.hits[hit.sector] = performance.now();
       const X = this.x + hit.x * this.scale, Y = this.y + hit.y * this.scale;
-      actx.globalAlpha = 0.9 * this.env * soft;
-      actx.beginPath(); actx.arc(X, Y, outer ? 1.5 + 3 * vel * soft : 3, 0, TAU);
-      outer ? actx.fill() : actx.stroke();
+      mctx.globalAlpha = 0.9 * this.env * soft;
+      mctx.beginPath(); mctx.arc(X, Y, outer ? 1.5 + 3 * vel * soft : 3, 0, TAU);
+      outer ? mctx.fill() : mctx.stroke();
       pulses.push({ x: X, y: Y, r: 2, a: 0.9 * soft, col, grow: outer ? 80 + 60 * vel : 40 });
     }
-    actx.restore();
+    mctx.restore();
   }
   // Project actual pen travel onto the normals of three strings. Drawing
   // along a string gives no drive. A stationary pen releases all three.
@@ -1405,15 +2472,15 @@ function drawFlowers(dt) {
   for (let i = flowers.length - 1; i >= 0; i--) {
     const f = flowers[i], th1 = Math.min(TAU * 1.02, f.th + TAU * dt / f.dur), norm = f.size / (f.k + f.d);
     const n = Math.max(2, Math.ceil((th1 - f.th) * f.size * (1 + f.p) / 2.5));
-    actx.strokeStyle = colorAt(f.pal, f.hue + f.th / TAU * 0.3);
-    actx.lineWidth = 1.1; actx.globalAlpha = S.theme === 'paper' ? 0.85 : 0.7;
-    actx.beginPath();
+    mctx.strokeStyle = colorAt(f.pal, f.hue + f.th / TAU * 0.3);
+    mctx.lineWidth = 1.1; mctx.globalAlpha = S.theme === 'paper' ? 0.85 : 0.7;
+    mctx.beginPath();
     for (let j = 0; j <= n; j++) {
       const th = f.th + (th1 - f.th) * j / n, a = th + f.rot, b = (f.p - 1) * th - f.rot;
       const X = f.x + (f.k * Math.cos(a) + f.d * Math.cos(b)) * norm, Y = f.y + (f.k * Math.sin(a) - f.d * Math.sin(b)) * norm;
-      j ? actx.lineTo(X, Y) : actx.moveTo(X, Y);
+      j ? mctx.lineTo(X, Y) : mctx.moveTo(X, Y);
     }
-    actx.stroke();
+    mctx.stroke();
     f.th = th1;
     if (th1 >= TAU * 1.02) flowers.splice(i, 1);
   }
@@ -1447,6 +2514,7 @@ function hudTick() {
   const b = Math.floor(beatPos);
   if (b !== hudBeat) {
     hudBeat = b;
+    if(library.open) library.style.setProperty('--pulse', b%2 ? '.48' : '1');
     const dots = document.querySelectorAll('#beats i');
     for (let i = 0; i < dots.length; i++) dots[i].className = i === mod(b, 4) ? 'on' : '';
   }
@@ -1469,13 +2537,15 @@ function pinLayout(aspect) {
   S.aspect = aspect;
   $('#pin').classList.toggle('on', !!aspect);
   for (const e of ENG) { e.size = e.sizeF * field().unit; e.fit(); }
+  fitStage();
 }
 $('#pin').onclick = () => pinLayout(S.aspect ? 0 : W / H);
 function resize() {
   const old = field();
   DPR = Math.min(2, window.devicePixelRatio || 1);
   W = innerWidth; H = innerHeight; MIN = Math.min(W, H);
-  for (const c of [art, over]) { c.width = W * DPR; c.height = H * DPR; c.style.width = W + 'px'; c.style.height = H + 'px'; }
+  for (const c of [art, marks, over]) { c.width = W * DPR; c.height = H * DPR; c.style.width = W + 'px'; c.style.height = H + 'px'; }
+  mctx.setTransform(DPR,0,0,DPR,0,0);
   actx.setTransform(DPR, 0, 0, DPR, 0, 0); octx.setTransform(DPR, 0, 0, DPR, 0, 0);
   actx.lineCap = 'round'; actx.lineJoin = 'round';
   paintBg();
@@ -1485,9 +2555,11 @@ function resize() {
     e.hy = box.top + (e.hy - old.top) * box.h / old.h;
     e.size = e.sizeF * box.unit; e.fit();
   }
+  fitStage();
   for (const m of motes) { m.x = clamp(m.x, 30, W - 30); m.y = clamp(m.y, 40, H - 90); }
 }
 function paintBg() {
+  mctx.clearRect(0,0,W,H);
   actx.save(); actx.globalCompositeOperation = 'source-over'; actx.globalAlpha = 1;
   actx.fillStyle = bg(); actx.fillRect(0, 0, W, H); actx.restore();
 }
@@ -1499,6 +2571,9 @@ function fade(dt) {
   if (fadeAcc >= 0.05) {
     actx.save(); actx.globalCompositeOperation = 'source-over'; actx.globalAlpha = Math.min(1, fadeAcc);
     actx.fillStyle = bg(); actx.fillRect(0, 0, W, H); actx.restore();
+    mctx.save(); mctx.globalCompositeOperation='destination-out';
+    mctx.globalAlpha=Math.min(1,fadeAcc); mctx.fillStyle='#000';
+    mctx.fillRect(0,0,W,H); mctx.restore();
     fadeAcc = 0;
   }
 }
@@ -1612,6 +2687,7 @@ function manage() {
 }
 // Audition the actual pen position when planting or changing a gear.
 function audition(e) {
+  if (e.weave) return;
   if (e.pegs || e.petals) return;
   if (!audible()) return;
   const q = e.penAt(e.t, e.pen(), e.rot);
@@ -1710,6 +2786,7 @@ function drawOverlay(dt, now) {
     const s = e.scale, hot = e === hover || e === grabbed, al = e.env * (hot ? 1.6 : 1);
     const p = e.penAt(e.t, e.pen(), e.rot, rec);
     const px = e.x + p[0] * s, py = e.y + p[1] * s;
+    if (e.weave?.orbit && S.showGears) drawOrbit(e,ink);
     if (S.showGears && al > 0) {
       octx.lineWidth = 1;
       gearPath(e.x, e.y, e.G.radii[0] * s, e.G.radii[0], e.rot, true);
@@ -1753,7 +2830,8 @@ function drawOverlay(dt, now) {
       }
       octx.restore();
     }
-    if (!e.pegs && !e.petals && e.voice !== 'bass') for (let k = 0; k < SECTORS; k++) {
+    if (e.weave) drawWeave(e,ink,col,hot);
+    if (!e.weave && !e.pegs && !e.petals && e.voice !== 'bass') for (let k = 0; k < SECTORS; k++) {
       const lit = Math.max(0, 1 - (now - e.hits[k]) / 700);
       octx.globalAlpha = Math.max(0, e.env) * (0.1 + 0.05 * bp + 0.85 * lit);
       octx.strokeStyle = lit > 0 ? col : `rgb(${ink})`;
@@ -1790,9 +2868,8 @@ function drawOverlay(dt, now) {
       octx.restore();
     }
     // voice label: shown on hover, after a change, and faintly while gears are visible
-    const fresh = Math.max(0, 1 - (now - (e.labelAt || 0)) / 2500);
-    const la = Math.max(hot ? 0.9 : 0, fresh, S.showGears ? 0.3 : 0) * Math.max(0, e.env);
-    if (e.pegs && S.showGears && e.env > 0) {
+    const la = designing && hot && !selected ? .9*Math.max(0,e.env) : 0;
+    if (designing && e.pegs && S.showGears && e.env > 0) {
       const y = e.y + pegRadius(e,4) + 22;
       octx.save(); octx.globalAlpha = e.env;
       octx.font = 'bold 11px system-ui';
@@ -1840,6 +2917,138 @@ function drawOverlay(dt, now) {
     octx.beginPath(); octx.arc(p.x, p.y, p.r, 0, TAU); octx.stroke();
   }
   octx.globalAlpha = 1;
+  drawContacts(ink);
+  if(designing && selected && !selected.dying) {
+    octx.save(); octx.strokeStyle=paper?'#6250c9':'#d1c6ff'; octx.lineWidth=1.8;
+    octx.beginPath(); octx.arc(selected.x,selected.y,selected.size+6,0,TAU); octx.stroke(); octx.restore();
+  }
+}
+
+// Store the centre in field units. Lookahead schedules attacks before the
+// carrier reaches them, so only commit a bead once the clock has caught up.
+const trace = {on:false,loop:false,span:[8,16,32,64].includes(+Q.get('span')) ? +Q.get('span') : 32,
+  moving:Q.get('focus')!=='all',notes:true,yaw:0,tilt:.23,zoom:1};
+const strandColors=['#62e2fa','#ffbd67','#fa79ba','#97efa6','#b190ff','#fd856c','#81a6ff'];
+function sampleTrails() {
+  const {unit}=field();
+  for (const e of ENG) {
+    if (e.dying) continue;
+    const add=beat=>{
+      const p=centreAt(e,beat);
+      return {beat,x:(p.x-W/2)/unit,y:(p.y-H/2)/unit};
+    };
+    const start=e.trail.length ? e.trail.at(-1).beat+1/32 : Math.max(0,beatPos-dBeat);
+    for(let b=Math.max(start,beatPos-64); b<=beatPos; b+=1/32) e.trail.push(add(b));
+    for(let i=e.attacks.length-1;i>=0;i--) {
+      const b=e.attacks[i];
+      if(b>beatPos) continue;
+      e.attacks.splice(i,1);
+      e.beads.push(add(b));
+    }
+    for(const list of [e.trail,e.beads]) {
+      let i=0;
+      while(i<list.length && list[i].beat<beatPos-64-1/32) i++;
+      if(i) list.splice(0,i);
+    }
+  }
+}
+function traceView(on,loop=trace.loop) {
+  closeControls(); document.body.classList.remove('covered');
+  trace.on=on; trace.loop=loop;
+  document.body.classList.toggle('tracing',on); fitStage();
+  $('#traceMode').textContent=loop?'Loop':'Timeline';
+  $('#traceSpan').value=trace.span; syncMenus();
+  const url=new URL(location.href);
+  for(const key of ['view','span','focus']) url.searchParams.delete(key);
+  if(on) {
+    url.searchParams.set('view',loop?'loop':'history');
+    if(trace.span!==32) url.searchParams.set('span',trace.span);
+    if(!trace.moving) url.searchParams.set('focus','all');
+  }
+  history.replaceState(null,'',url);
+}
+$('#historyBtn').onclick=()=>traceView(true);
+$('#backGarden').onclick=()=>traceView(false);
+$('#traceMode').onclick=()=>traceView(true,!trace.loop);
+$('#traceSpan').onchange=e=>{trace.span=+e.target.value; traceView(true);};
+$('#traceFocus').onclick=()=>{trace.moving=!trace.moving;traceView(true);};
+$('#traceNotes').onclick=()=>$('#traceNotes').classList.toggle('on',trace.notes=!trace.notes);
+$('#tracePause').onclick=()=>setPaused(!S.paused);
+$('#traceLink').onclick=()=>$('#share').click();
+$('#traceReset').onclick=()=>Object.assign(trace,{yaw:0,tilt:.23,zoom:1});
+function traceZoom(factor) { trace.zoom=clamp(trace.zoom*factor,.25,6); }
+$('#traceIn').onclick=()=>traceZoom(1.2);
+$('#traceOut').onclick=()=>traceZoom(1/1.2);
+over.onwheel=e=>{e.preventDefault();traceZoom(Math.exp(-.001*e.deltaY));};
+over.onpointerdown=e=>{over.setPointerCapture(e.pointerId);};
+over.onpointermove=e=>{
+  if(!over.hasPointerCapture(e.pointerId)) return;
+  trace.yaw+=e.movementX*.009; trace.tilt+=e.movementY*.009;
+};
+function drawTrace() {
+  const c=octx,{span,loop,tilt,yaw}=trace;
+  const live=ENG.filter(e=>!e.dying), moving=live.filter(e=>e.weave?.orbit);
+  const shown=trace.moving && moving.length ? moving : live;
+  $('#traceFocus').disabled=!moving.length || moving.length===live.length;
+  $('#traceFocus').classList.toggle('on',shown===moving);
+  $('#tracePause').textContent=S.paused?'Resume':'Pause';
+  const height=Math.max(80,H-$('#traceUI').offsetHeight-93);
+  const {unit}=field();
+  const extent=Math.max(.2,...shown.map(e=>Math.max(Math.abs(e.hx-W/2),Math.abs(e.hy-H/2))/unit+(e.weave?.orbit ? e.sizeF*.7 : .03)));
+  const radius=extent*1.48;
+  const scale=trace.zoom*(loop ? Math.min(W*.91,height)/(2*(radius+extent)) : Math.min(W*.56,height/(2*extent+.18)));
+  const a=Math.cos(yaw),b=Math.sin(yaw),u=Math.cos(tilt),v=Math.sin(tilt);
+  function project(p) {
+    const t=p.beat/span, r=radius+p.x;
+    const x=loop?r*Math.cos(TAU*t):1.55*(t-beatPos/span+.5);
+    const y=loop?r*Math.sin(TAU*t):p.x;
+    const h=x*b+y*a;
+    return {x:W/2+scale*(x*a-y*b),y:59+height/2+scale*(h*u-p.y*v),z:h*v+p.y*u};
+  }
+  c.save();
+  const bg=c.createRadialGradient(W/2,H/2,0,W/2,H/2,Math.max(W,H)*.68);
+  bg.addColorStop(0,'#191932'); bg.addColorStop(1,'#060711');
+  c.fillStyle=bg; c.fillRect(0,0,W,H);
+  function line(p,q,color,width) {
+    c.beginPath(); c.moveTo(p.x,p.y); c.lineTo(q.x,q.y);
+    c.strokeStyle=color;c.lineWidth=width;c.stroke();
+  }
+  function dot(p,r,color) {
+    c.beginPath();c.arc(p.x,p.y,r,0,TAU);c.fillStyle=color;c.fill();
+  }
+  const segments=[],from=beatPos-span;
+  for(let beat=Math.ceil(from);beat<=beatPos;beat++) {
+    const tick=x=>project({beat,x,y:0});
+    const d=beat%4===0?extent:.015;
+    line(tick(-d),tick(d),'#b2bcff24',1);
+  }
+  for(const e of shown) {
+    const color=strandColors[ENG.indexOf(e)%strandColors.length];
+    let prev;
+    for(const p of e.trail) {
+      if(p.beat<from) continue;
+      const q=project(p);
+      if(prev) segments.push({p:prev,q,color,z:(prev.z+q.z)/2});
+      prev=q;
+    }
+    if(trace.notes) for(const p of e.beads) if(p.beat>=from) segments.push({...project(p),color,size:3});
+    if(prev) segments.push({...prev,color,size:5});
+  }
+  c.lineCap='round';
+  segments.sort((p,q)=>p.z-q.z);
+  for(const s of segments) {
+    if(s.size) {
+      dot(s,s.size*2.6,s.color+'21');dot(s,s.size+1,s.color);dot(s,s.size*.63,'white');
+    } else {
+      line(s.p,s.q,s.color+'30',7);line(s.p,s.q,s.color,2.3);
+    }
+  }
+  c.font='600 13px system-ui';c.fillStyle='#f3f2ff';
+  c.fillText('CENTRE HISTORY',20,28);
+  c.textAlign='right';c.fillText(Math.min(beatPos,span).toFixed(1)+' / '+span+' beats',W-20,28);
+  c.textAlign='left';c.font='12px system-ui';c.fillStyle='#b8b9da';
+  c.fillText('Drag to rotate  ·  Bright points mark attacks',20,49);
+  c.restore();
 }
 
 // ---------- loop ----------
@@ -1854,23 +3063,26 @@ function frame(now) {
     for (let i = vq.length - 1; i >= 0; i--) if (vq[i].due <= now) { const v = vq[i]; vq.splice(i, 1); v.fn(); }
     actx.globalCompositeOperation = S.theme === 'paper' ? 'multiply' : 'lighter';
     for (const e of ENG) e.draw();
-    for (const e of ENG) e.listen();
+    listenGarden();
+    sampleTrails();
     drawFlowers(dt);
     actx.globalCompositeOperation = 'source-over'; actx.globalAlpha = 1;
     updateMotes(dt, now);
     hudTick();
   }
   for (const e of ENG) e.updateDrone();
-  drawOverlay(S.paused ? 0 : dt, now);
+  if (trace.on) drawTrace();
+  else if (S.showGears) drawOverlay(S.paused ? 0 : dt, now);
+  else octx.clearRect(0,0,W,H);
+  if (trace.on || !S.showGears) sparks.length=pulses.length=meetings.length=0;
   requestAnimationFrame(frame);
 }
 
-// ---------- the next machine (top bar) ----------
+// ---------- instrument editor ----------
 // Everything about a machine is a knob here. Clicking the board plants exactly this design.
 const PACES = [0.25, 0.5, 0.75, 1, 1.5, 2, 3], PACE_LABEL = { 0.25: '¼', 0.5: '½', 0.75: '¾', 1: '1', 1.5: '1½', 2: '2', 3: '3' };
 const D = { voice: 'kalimba', ring: 72, count: 1, gears: [{ teeth: 30, out: false }, { teeth: 12, out: false }, { teeth: 5, out: false }],
   pen: 0.8, wobble: 0.2, spin: 4, size: 0.18, pace: 1, sym: 1 };
-let dirty = false;            // has the player set knobs by hand since the last roll?
 function voiceDefaults(random, skipKit = false) {
   const V = VOICES[D.voice];
   D.size = +(random ? rand(V.size[0], V.size[1]) : (V.size[0] + V.size[1]) / 2).toFixed(2);     // big machines sing low
@@ -1878,9 +3090,9 @@ function voiceDefaults(random, skipKit = false) {
   D.pace = random ? pick(V.paces) : V.paces[V.paces.length >> 1];
   if (D.voice === 'drums' && !skipKit) setKit('Petals');
 }
-// The Roll button re-rolls everything, ring and voice included. The quiet re-roll after planting
-// keeps the ring, so the key doesn't jump on every click, and picks a voice the garden is missing.
+// New drafts can use any ring. Seeded arrangements keep their chosen ring.
 function roll(all, skipKit = false) {
+  D.loom=null;
   if (all) { D.ring = pick(RINGS); D.voice = pick(VOICE_ORDER); }
   else D.voice = chooseVoice();
   const c = randomCfg(D.ring);
@@ -1889,7 +3101,7 @@ function roll(all, skipKit = false) {
   D.pen = +rand(0.45, 1.05).toFixed(2); D.wobble = +rand(0.1, 0.35).toFixed(2);
   D.spin = pick([-1, 1]) * randInt(2, 10); D.sym = pick([1, 1, 1, 1, 2, 3]);
   voiceDefaults(true, skipKit);
-  dirty = false; syncTop();
+  syncTop();
 }
 function segSync(id, v) { for (const b of document.querySelectorAll(id + ' button')) b.classList.toggle('on', +b.dataset.v === v); }
 function setKit(name) {
@@ -1904,16 +3116,18 @@ function setKit(name) {
   D.period = 4; D.pace = 1; D.sym = 1; D.spin = 0; D.bearing = TAU*.75; D.size = .22;
 }
 function syncTop() {
+  if (!canWeave(D.voice)) D.loom=null;
+  $('#loom').hidden=!canWeave(D.voice);
+  $('#loom').classList.toggle('on',!!D.loom);
   $('#kitControls').style.display = D.voice === 'drums' ? 'flex' : 'none';
   $('#kit').value = D.petals ? 'Petals' : !D.pegs ? 'Zones' : Object.keys(BEATS).find(k => BEATS[k].join('') === D.pegs) || '';
   $('#lean').value = D.lean || 0;
   $('#lean').parentElement.style.display = D.pegs ? '' : 'none';
   $('#lean').disabled = !D.pegs;
-  $('#dThread').closest('label').style.display = D.voice === 'drums' ? 'none' : '';
   $('#dWing').value = D.wing || 0;
   $('#dThread').value = D.thread || 0;
-  $('#dThread').disabled = !['keys','kalimba','bell'].includes(D.voice);
-  $('#dVoice').value = D.voice; $('#dRing').value = D.ring; $('#dPace').value = D.period ? 't' + D.period : D.pace;
+  $('#dThread').disabled = !!D.loom || !['keys','kalimba','bell'].includes(D.voice);
+  $('#dRing').value = D.ring; $('#dPace').value = D.period ? 't' + D.period : D.pace;
   const degrees = Math.round((D.bearing || 0) * 360 / TAU) % 360;
   const phase = Math.round((D.phase || 0) * 360 / TAU) % 360;
   $('#phase').value = phase;
@@ -1923,9 +3137,10 @@ function syncTop() {
   segSync('#dCount', D.count); segSync('#dSym', D.sym);
   let parent = D.ring;
   for (let i = 0; i < 3; i++) {
-    const g = D.gears[i], sl = $('#dT' + i), max = Math.max(4, g.out ? Math.floor(parent * 0.6) : parent - 3);
-    g.teeth = clamp(g.teeth, 3, max);
+    const g = D.gears[i], sl = $('#dT' + i), max = Math.max(g.teeth, 3, g.out ? parent : parent - 2);
     sl.max = max; sl.value = g.teeth;
+    sl.previousElementSibling.disabled=g.teeth<=3;
+    sl.nextElementSibling.disabled=g.teeth>=max;
     $('#dN' + i).textContent = g.teeth;
     $('#dO' + i).textContent = g.out ? 'outside' : 'inside';
     $('#g' + i).style.display = i < D.count ? '' : 'none';
@@ -1934,25 +3149,23 @@ function syncTop() {
   $('#dPen').value = Math.round(D.pen * 100); $('#dWob').value = Math.round(D.wobble * 100);
   $('#dSpin').value = D.spin; $('#dSize').value = Math.round(D.size * 100);
   const G = geometry(D, D.petals ? null : shapeOf(D.voice)), m = moodOfRing(D.ring);
-  $('#dInfo').textContent = `${m.name}: ${NOTE[mod(m.key, 12)]} ${m.mode} · ` + (G.L > 40 ? 'never quite closes' : `closes in ${G.L} turn${G.L === 1 ? '' : 's'}`)
-    + ({ '-12': ' · octave down', 12: ' · octave up' }[octOf(D.voice, D.size)] || '')
-    + (D.petals ? ' · outer tips play arcs · inward turns play hats' : D.pegs ? ' · tap rings from inside out · kick / snare / hat / rim / shaker' : D.voice === 'drums' ? ' · hover a star to see its drum zones' : '');
+  editorReadout(G,m);
   drawPreview(G);
   syncMenus();
 }
-function drawPreview(G) {
-  const c = $('#pv'), x = c.getContext('2d'), w = c.width;
+function drawPreview(G,design=D,c=$('#pv'),palette=null) {
+  const x=c.getContext('2d'), w=c.width;
   const span = Math.min(G.L, 40) * TAU;
   const fast = Math.max(1, ...G.coef.map(Math.abs)), N = Math.min(9000, Math.ceil(span * fast * 5));
-  const pen = clamp(D.pen + D.wobble * Math.sin(D.phase || 0), 0, 1.7);
+  const pen = clamp(design.pen + design.wobble * Math.sin(design.phase || 0), 0, 1.7);
   const P = [];
   let rMax = 1e-6;
-  for (let i = 0; i <= N; i++) { const p = penXY(G, i / N * span, pen, D.bearing || 0); P.push(p); rMax = Math.max(rMax, Math.hypot(p[0], p[1])); }
-  const sc = (w / 2 - 8) / rMax, pal = moodOfRing(D.ring).pals[0], z = w / 168;
+  for (let i = 0; i <= N; i++) { const p = penXY(G, i / N * span, pen, design.bearing || 0); P.push(p); rMax = Math.max(rMax, Math.hypot(p[0], p[1])); }
+  const sc = (w / 2 - 8) / rMax, pal = palette || moodOfRing(design.ring).pals[0], z = w / 168;
   x.clearRect(0, 0, w, w);
-  x.lineWidth = 1.2 * z; x.globalAlpha = 0.85;
-  for (let k = 0; k < D.sym; k++) {
-    const cs = Math.cos(k * TAU / D.sym), sn = Math.sin(k * TAU / D.sym);
+  x.lineWidth = w<100 ? 1.8 : 1.2*z; x.globalAlpha = 0.85;
+  for (let k = 0; k < design.sym; k++) {
+    const cs = Math.cos(k * TAU / design.sym), sn = Math.sin(k * TAU / design.sym);
     x.strokeStyle = colorAt(pal, 0.12 + k * 0.25);
     x.beginPath();
     for (let i = 0; i <= N; i++) {
@@ -1963,27 +3176,396 @@ function drawPreview(G) {
     x.stroke();
   }
   x.globalAlpha = 1;
-  if (D.bearing != null || D.phase != null) {
+  if (design.bearing != null || design.phase != null) {
     x.fillStyle = S.theme === 'paper' ? '#251c36' : '#fff';
     x.beginPath(); x.arc(w / 2 + P[0][0] * sc, w / 2 + P[0][1] * sc, 5 * z, 0, TAU); x.fill();
   }
-  if (G.sh) {                         // show the gear itself in the corner
-    x.strokeStyle = S.theme === 'paper' ? 'rgba(40,30,60,.6)' : 'rgba(220,215,255,.7)'; x.lineWidth = 1.2 * z;
+  if (G.sh && w>100) {                         // show the gear itself in the corner
+    x.strokeStyle = S.theme === 'paper' ? 'rgba(40,30,60,.6)' : 'rgba(220,215,255,.7)'; x.lineWidth = w<100 ? 1.8 : 1.2*z;
     x.beginPath();
     for (let i = 0; i <= 90; i++) { const a = i / 90 * TAU, r = 11 * z * G.sh(a); i ? x.lineTo(16 * z + r * Math.cos(a), 16 * z - r * Math.sin(a)) : x.moveTo(16 * z + r, 16 * z); }
     x.stroke();
   }
 }
 const edit = fn => e => {
-  fn(e); dirty = true; syncTop();
+  const range=e?.target?.type==='range' ? e.target : null;
+  if(selected && (!range || sliderGesture!==range)) remember(selected);
+  sliderGesture=range;
+  fn(e); syncTop();
+  if(selected) {
+    selected.apply(D,true); voteMood();
+    selected.flash=1;
+  }
   if (e && e.target && e.target.tagName === 'SELECT') e.target.blur();
 };
-$('#dVoice').innerHTML = VOICE_ORDER.map(v => `<option value="${v}">${SHAPES[v].icon} ${SHAPES[v].name} · ${VOICES[v].name}</option>`).join('');
+const panel = $('#loomPanel');
+let draft, plate;
+function previewWalk(ring,graph) {
+  const canvas=document.createElement('canvas');
+  canvas.width=canvas.height=400;
+  canvas.style.cssText='position:absolute;inset:13%;width:74%;height:74%';
+  ring.append(canvas);
+  const ctx=canvas.getContext('2d');
+  ctx.translate(200,200); ctx.scale(165,165);
+  ctx.strokeStyle='#77718b'; ctx.lineWidth=.01;
+  chartFrame(ctx,graph.surface,1);
+  for (const {a,b,path} of graph.edges) {
+    ctx.strokeStyle=a===plate || b===plate ? '#96efdb' : '#77718b';
+    ctx.lineWidth=.021; traceRoute(ctx,path,1);
+  }
+  graph.points.forEach(([x,y],i)=>{
+    const b=document.createElement('button');
+    b.textContent=i+1; b.title='Select junction '+(i+1);
+    b.setAttribute('aria-label',b.title);
+    b.setAttribute('aria-pressed',i===plate);
+    b.style.cssText='left:'+(50+30.525*x)+'%;top:'+(50+30.525*y)+'%;width:8%;background:'+(i===plate?'#96efdb':'#463c66');
+    b.onclick=()=>{plate=i;showPlate();};
+    ring.append(b);
+  });
+}
+function showWheels() {
+  const n=draft.radix;
+  $('#strikeHelp').textContent='Start with A. Each tooth drives a smaller wheel for one turn. Click to cycle between rest, A and B. Higher rings play higher notes.';
+  $('#radix').value=n;
+  const max=Math.floor(Math.log(64)/Math.log(n)+1e-8);
+  draft.depth=clamp(draft.depth,1,max);
+  $('#depth').max=max; $('#depth').value=draft.depth;
+  $('#leaves').checked=draft.leaves; $('#inheritPitch').checked=!!draft.inherit;
+  const rows=$('#patterns'); rows.replaceChildren();
+  draft.patterns.forEach((word,i)=>{
+    const row=document.createElement('p');
+    row.append('AB'[i]+' → ');
+    [...word].forEach((digit,j)=>{
+      const b=document.createElement('button');
+      b.textContent='·AB'[digit]; b.style.width='42px';
+      b.setAttribute('aria-label','AB'[i]+' tooth '+(j+1)+': '+(digit==='0'?'rest':b.textContent));
+      b.classList.toggle('on',digit!=='0');
+      b.onclick=()=>{draft.patterns[i]=word.slice(0,j)+((+digit+1)%3)+word.slice(j+1);showWheels();};
+      row.append(b);
+    });
+    rows.append(row);
+  });
+  const {rings,empty,slots}=growWheels(draft);
+  $('#useLoom').disabled=empty;
+  $('#weaveInfo').textContent=empty ? 'No sounding teeth. Change the patterns or layers.' :
+    rings.map(r=>r.length).join(' → ')+' active teeth · '+slots+' divisions · minimum '+slots*D.sym/8+' beats per turn';
+}
+function showCells() {
+  const w=draft;
+  $('#strikeMode').selectedIndex=4;
+  $('#strikeHelp').textContent='Tap the top row to seed the ring. Each turn reads left, centre and right together. First and last touch. The newest ring sounds on the outside.';
+  $('#cellCount').value=w.slots; $('#cellRule').value=w.rule;
+  $('#cellPitch').selectedIndex=+w.local; $('#cellMemory').checked=w.memory; $('#coupled').checked=!!w.coupled;
+  $('#orbitControl').hidden=!w.coupled;
+  $('#cellOrbit').value=w.orbit||0;
+  if(w.coupled) $('#strikeHelp').textContent='Overlap two enabled rings. A strike in a crossing sector toggles the other tooth next turn. Two pulses cancel. The preview shows this ring alone.';
+  if (w.coupled && w.orbit) $('#strikeHelp').textContent='The centre follows a smaller copy of the pen path. Drag to move its anchor. Contact pulses change the next turn. The preview shows this ring alone.';
+  const rules=$('#cellRules'), preview=$('#cellPreview');
+  rules.replaceChildren(); preview.replaceChildren();
+  for(let i=7;i>=0;i--) {
+    const b=document.createElement('button');
+    b.textContent=i.toString(2).padStart(3,'0');
+    b.setAttribute('aria-pressed',!!(w.rule>>i&1));
+    b.onclick=()=>{w.rule^=1<<i;showCells();};
+    rules.append(b);
+  }
+  preview.style.gridTemplateColumns='repeat('+w.slots+',1fr)';
+  let bits=w.seed, prior=0, status='';
+  const seen=new Map();
+  for(let row=0;row<12;row++) {
+    const key=bits+','+(w.memory ? prior : 0);
+    if (!status && seen.has(key)) status='Repeats every '+(row-seen.get(key))+' turn(s) from turn '+(seen.get(key)+1)+'.';
+    seen.set(key,row);
+    for(let i=0;i<w.slots;i++) {
+      const b=document.createElement(row ? 'span' : 'button');
+      b.setAttribute('aria-pressed',!!(bits>>i&1));
+      if (!row) {
+        b.setAttribute('aria-label','Tooth '+(i+1));
+        b.onclick=()=>{w.seed^=1<<i;showCells();};
+      }
+      preview.append(b);
+    }
+    const next=nextCells(w,bits,prior);
+    prior=bits; bits=next;
+  }
+  const silent=!w.coupled && !w.seed && !(w.rule&1);
+  $('#useLoom').disabled=silent;
+  $('#weaveInfo').textContent=silent ? 'Light a tooth to start.' : (status || 'First 12 turns.')+' Minimum '+w.slots*D.sym/8+' beats per turn.';
+}
+function showPlate() {
+  $('#cellControls').hidden=!draft.cells;
+  if (draft.cells) {
+    $('#ordinaryLoom').hidden=$('#wheelControls').hidden=true;
+    showCells(); return;
+  }
+  $('#ordinaryLoom').hidden=!!draft.recursive;
+  $('#wheelControls').hidden=!draft.recursive;
+  if (draft.recursive) { $('#strikeMode').selectedIndex=3; showWheels(); return; }
+  const {n,op,gray,hub,weight,plates} = draft;
+  const walk=!!draft.walk;
+  $('#strikeMode').selectedIndex=walk ? 2 : +!!draft.spokes;
+  $('#surface').value=draft.surface || '';
+  $('#surfaceControl').hidden=$('#exampleWalk').hidden=$('#layoutWalk').hidden=$('#addPlate').hidden=!walk;
+  $('#plateLogic').hidden=$('#copyPlate').hidden=walk;
+  $('#addPlate').disabled=plates.length>=12;
+  draft.split=clamp(draft.split || 0,0,plates.length-1);
+  $('#split').max=plates.length-1; $('#split').value=draft.split;
+  $('#strikeHelp').textContent=draft.spokes ? 'Cross each lit spoke once. The centre sounds at an inward turn. An unreachable spoke holds the set open.' : 'Each outer turn strikes the closest unused point. When the ring is spent, the plates change.';
+  if (walk) $('#strikeHelp').textContent='Punch each pitch on two junctions to join them. From junction 1, each outer turn takes the nearest connected destination. Only dead ends turn back.';
+  if (walk && draft.surface) $('#strikeHelp').textContent='Punch a pitch at two junctions. Each outer turn chooses the nearest exit. '+({
+    s:'Great circles bend across this map. The rim is the south pole.',
+    t:'Both pairs of opposite borders join. Arrows show matching directions.',
+    m:'Left joins right upside down. Crossing that seam reverses the pitch order until the next crossing.'
+  })[draft.surface];
+  $('#holes').value=n; $('#weight').value=weight; $('#weight').max=n+hub;
+  $('#operation').selectedIndex=op; $('#advance').selectedIndex=gray; $('#hub').checked=hub;
+  $('#plate').textContent=(walk ? 'Junction ' : 'Plate ')+(plate+1)+' / '+plates.length;
+  $('#copyPlate').disabled=plates.length>=12;
+  $('#removePlate').disabled=plates.length===1;
+  const ring=$('#punch');
+  ring.replaceChildren();
+  for (let i=0;i<n;i++) {
+    const b=document.createElement('button'), a=TAU*i/n;
+    b.textContent=i+1;
+    if (walk) b.setAttribute('aria-label','Pitch '+(i+1));
+    b.style.left=50+44*Math.cos(a)+'%'; b.style.top=50+44*Math.sin(a)+'%';
+    b.setAttribute('aria-pressed',!!(plates[plate] & (1<<i)));
+    b.onclick=()=>{ plates[plate]^=1<<i; showPlate(); ring.children[i].focus(); };
+    ring.append(b);
+  }
+  if (walk) {
+    const graph=buildWalk(draft);
+    previewWalk(ring,graph);
+    $('#useLoom').disabled=!!graph.error;
+    $('#weaveInfo').textContent=graph.error || graph.edges.length+' edges · From here to '+graph.exits[plate].map(edge=>edge.to+1).join(', ');
+    return;
+  }
+  const empty=makeWeave(loomCode(draft)).empty;
+  $('#useLoom').disabled=empty;
+  $('#weaveInfo').textContent=empty ? 'No playable sets. Change the holes or count.' :
+    gray ? 'Gray walk visits every nonempty combination of plates in Gray code order.' : 'All plates stay engaged. The pen chooses the order.';
+}
+$('#loom').onclick=()=>{
+  $('#useLoom').textContent=selected?'Apply to '+voiceLabel(D.voice):'Use for new instrument';
+  draft=readLoom(D.loom) || {n:12,op:0,gray:1,hub:0,weight:0,plates:[149,298]};
+  if (draft.recursive || draft.cells) Object.assign(draft,{n:12,op:0,gray:1,hub:0,weight:0,plates:[149,298]});
+  plate=0; showPlate(); panel.showModal();
+};
+panel.onchange=event=>{
+  const wasRecursive=draft.recursive || draft.cells;
+  draft.cells=$('#strikeMode').selectedIndex===4;
+  if (draft.cells) {
+    draft.recursive=false;
+    if (!draft.slots) Object.assign(draft,{slots:15,rule:90,seed:1<<7,local:false,memory:false});
+    if (event.target!==$('#strikeMode')) {
+      draft.slots=clamp(Math.round(+$('#cellCount').value),3,24);
+      draft.seed&=(1<<draft.slots)-1;
+      draft.rule=clamp(Math.round(+$('#cellRule').value),0,255);
+      draft.local=!!$('#cellPitch').selectedIndex;
+      draft.memory=$('#cellMemory').checked; draft.coupled=$('#coupled').checked; draft.orbit=+$('#cellOrbit').value;
+    }
+    showPlate();return;
+  }
+  draft.recursive=$('#strikeMode').selectedIndex===3;
+  if (draft.recursive) {
+    if (!draft.patterns) Object.assign(draft,{radix:2,depth:4,patterns:['12','21'],leaves:false});
+    if (event.target!==$('#strikeMode')) {
+      draft.radix=clamp(Math.round(+$('#radix').value),2,5);
+      draft.depth=Math.round(+$('#depth').value);
+      draft.patterns=draft.patterns.map(s=>s.padEnd(draft.radix,'0').slice(0,draft.radix));
+      draft.leaves=$('#leaves').checked; draft.inherit=$('#inheritPitch').checked;
+    }
+    showPlate(); return;
+  }
+  draft.spokes=$('#strikeMode').selectedIndex===1;
+  draft.walk=$('#strikeMode').selectedIndex===2;
+  if (wasRecursive) {showPlate();return;}
+  draft.surface=$('#surface').value;
+  draft.split=Math.round(+$('#split').value);
+  draft.n=clamp(Math.round(+$('#holes').value),3,24);
+  draft.hub=+$('#hub').checked;
+  draft.weight=clamp(Math.round(+$('#weight').value),0,draft.n+draft.hub);
+  draft.op=$('#operation').selectedIndex; draft.gray=$('#advance').selectedIndex;
+  draft.plates=draft.plates.map(p=>p & ((1<<draft.n)-1)); showPlate();
+};
+$('#previous').onclick=()=>{plate=mod(plate-1,draft.plates.length);showPlate();};
+$('#nextPlate').onclick=()=>{plate=(plate+1)%draft.plates.length;showPlate();};
+$('#exampleWalk').onclick=()=>{
+  draft=readLoom(PETERSEN); draft.surface=$('#surface').value;
+  plate=0; showPlate();
+};
+$('#addPlate').onclick=()=>{plate=draft.plates.push(0)-1;showPlate();};
+$('#copyPlate').onclick=()=>{
+  const p=draft.plates[plate], n=draft.n;
+  plate=draft.plates.push(((p<<1)&((1<<n)-1)) | (p>>(n-1)))-1; showPlate();
+};
+$('#removePlate').onclick=()=>{draft.plates.splice(plate,1);plate=Math.max(0,plate-1);showPlate();};
+$('#cancelLoom').onclick=()=>panel.close();
+$('#useLoom').onclick=edit(()=>{D.loom=loomCode(draft);D.thread=0;panel.close();});
+$('#offLoom').onclick=edit(()=>{D.loom=null;panel.close();});
+
+// Instrument workspace. D belongs to the current edit, never to a live
+// machine by reference. A draft stays separate while inspecting the garden.
+let selected=null, placing=false, nextDesign=null, sliderGesture=null;
+const voiceCache=new Map(), edits=[];
+const voiceLabel=v=>({kalimba:'Marimba',bass:'Bass',pad:'Strings',bell:'Glass',keys:'Felt keys',drums:'Drums'})[v];
+const liveMachines=()=>ENG.filter(m=>!m.dying);
+function refreshTargets() {
+  const list=liveMachines(), target=$('#target'), roster=$('#roster');
+  target.replaceChildren(new Option(placing?'New instrument':'Instruments',''));
+  roster.replaceChildren();
+  list.forEach((m,i)=>{
+    const name=voiceLabel(m.voice);
+    target.add(new Option((i+1)+' · '+name,i));
+    const b=document.createElement('button');
+    if(!selected && !placing) {
+      const preview=document.createElement('canvas');
+      preview.width=preview.height=84;
+      drawPreview(m.G,m.design(),preview,m.pal);
+      const source=m.petals?'Petals':m.pegs?'Drum wheel':m.weave?.cells?'Rule '+m.weave.rule:
+        m.weave?.recursive?'Wheels':m.weave?'Loom':m.cfg.ring+' teeth';
+      b.innerHTML='<div><strong>'+name+'</strong><small>'+source+' · '+m.cycle+' beats/turn</small></div><span>'+(i+1)+'</span>';
+      b.prepend(preview);
+      b.onpointerenter=()=>{m.flash=1;};
+    }
+    b.onclick=()=>pickInstrument(m);
+    roster.append(b);
+  });
+  if(selected) target.value=list.indexOf(selected);
+  $('#welcome').textContent=list.length?'Choose an instrument to shape its sound.':'Add your first instrument.';
+  $('#instrument').hidden=!selected && !placing;
+  $('#emptyEditor').hidden=!$('#instrument').hidden;
+  $('#duplicateMachine').hidden=$('#removeMachine').hidden=$('#restartOne').hidden=!selected;
+  $('#duplicateMachine').disabled=list.length>=10;
+  $('#addMachine').disabled=!placing && list.length>=10;
+  $('#addMachine').textContent=placing?'Cancel placement':selected?'+ Add':'+ Add instrument';
+  $('#editHelp').textContent=placing?'Tap open space to place this instrument.':'';
+  $('#editHelp').hidden=!placing;
+  $('#dice').textContent=selected?'Roll shape':'Surprise me';
+  $('#undoEdit').disabled=!edits.length;
+}
+function pickInstrument(m,place=false) {
+  if(placing || !nextDesign) nextDesign=structuredClone(D);
+  selected=m; placing=place; sliderGesture=null; voiceCache.clear();
+  if(m) {
+    Object.assign(D,m.design()); m.flash=1;
+  } else if(nextDesign) Object.assign(D,structuredClone(nextDesign));
+  refreshTargets(); syncTop(); foldEditor(false);
+  $('#editorBody').scrollTop=0;
+}
+function resetEditor() {
+  edits.length=0; selected=null; placing=false; nextDesign=null;
+  voiceCache.clear(); sliderGesture=null;
+  if(designing) refreshTargets();
+}
+function remember(m,kind='edit') {
+  if(!m) return;
+  const f=field();
+  edits.push({m,kind,design:m.design(),index:ENG.indexOf(m),x:(m.hx-f.left)/f.w,y:(m.hy-f.top)/f.h});
+  if(edits.length>40) edits.shift();
+  $('#undoEdit').disabled=false;
+}
+function removeInstrument(m) {
+  remember(m,'remove'); uproot(m); hover=null; pickInstrument(null);
+}
+$('#undoEdit').onclick=()=>{
+  const entry=edits.pop();
+  if(!entry) return;
+  const {m,kind,design,index,x,y}=entry;
+  if(kind==='add') { uproot(m); pickInstrument(null); }
+  else {
+    if(!ENG.includes(m)) ENG.splice(index,0,m);
+    m.dying=false;
+    const f=field();
+    m.hx=f.left+x*f.w; m.hy=f.top+y*f.h;
+    m.apply(design,true); pickInstrument(m);
+  }
+  voteMood(); writeHash();
+};
+$('#target').onchange=e=>pickInstrument(e.target.value===''?null:liveMachines()[+e.target.value]);
+$('#addMachine').onclick=()=>pickInstrument(null,!placing);
+$('#duplicateMachine').onclick=()=>{ nextDesign=selected.design(); pickInstrument(null,true); };
+$('#removeMachine').onclick=()=>removeInstrument(selected);
+$('#restartOne').onclick=()=>{
+  const m=selected;
+  m.t=0; m.rot=m.rot0; m.penPh=m.phase0; m.measure(); m.flash=1;
+};
+function foldEditor(fold) {
+  $('#top').classList.toggle('folded',fold);
+  const toggle=$('#foldEditor');
+  toggle.textContent=fold?'⌃':'⌄';
+  toggle.setAttribute('aria-expanded',String(!fold));
+  toggle.setAttribute('aria-label',fold?'Expand editor':'Collapse editor');
+  fitStage();
+}
+$('#foldEditor').onclick=()=>foldEditor(!$('#top').classList.contains('folded'));
+// Move the canvas stack as one unit. The audio, winding history and URL
+// continue to use the original coordinate system.
+function fitStage() {
+  if(!designing || trace.on || document.body.classList.contains('covered')) return;
+  const panel=$('#top').getBoundingClientRect(), sheet=panel.width>W*.8;
+  const left=sheet?0:panel.right+8, height=sheet?panel.top:H-78;
+  const f=field(), scale=Math.min(1,(W-left)/f.w,height/f.h);
+  document.body.style.setProperty('--stage','translate('+((W+left-W*scale)/2)+'px,'+((height-H*scale)/2)+'px) scale('+scale+')');
+}
+function canvasPoint(event) {
+  const r=art.getBoundingClientRect();
+  return {x:(event.clientX-r.left)*W/r.width,y:(event.clientY-r.top)*H/r.height};
+}
+new ResizeObserver(fitStage).observe($('#top'));
+for(const button of $('#editorTabs').children) button.onclick=()=>{
+  for(const tab of $('#editorTabs').children) {
+    tab.setAttribute('aria-pressed',String(tab===button));
+    $('#'+tab.dataset.page).hidden=tab!==button;
+  }
+  const body=$('#editorBody');
+  if(body.clientHeight<400) body.scrollTop+=$('#editorTabs').getBoundingClientRect().top-body.getBoundingClientRect().top;
+};
+for(const voice of VOICE_ORDER) {
+  const tile=document.createElement('button');
+  tile.dataset.voice=voice;
+  tile.title=SHAPES[voice].name+' gear';
+  let path='';
+  for(let i=0;i<=96;i++) {
+    const a=TAU*i/96,r=8*(shapeOf(voice)?.(a) || 1);
+    path+=(i?'L':'M')+(r*Math.cos(a)).toFixed(2)+' '+(r*Math.sin(a)).toFixed(2);
+  }
+  tile.innerHTML='<svg viewBox="-13 -13 26 26" aria-hidden="true"><path d="'+path+'Z"/></svg>'+voiceLabel(voice);
+  tile.onclick=()=>changeVoice(voice);
+  $('#voices').append(tile);
+}
+function changeVoice(voice) {
+  if(voice===D.voice) return;
+  voiceCache.set(D.voice,structuredClone(D));
+  edit(()=>{
+    if(voiceCache.has(voice)) Object.assign(D,structuredClone(voiceCache.get(voice)));
+    else { D.voice=voice; D.thread=0; D.loom=null; voiceDefaults(false); }
+  })();
+  refreshTargets();
+}
+function editorReadout(G,m) {
+  for(const b of $('#voices').children) b.setAttribute('aria-pressed',String(b.dataset.voice===D.voice));
+  $('#voiceName').textContent=voiceLabel(D.voice)+' · '+SHAPES[D.voice].name;
+  $('#dInfo').textContent=m.name+' · '+NOTE[mod(m.key,12)]+' '+m.mode+'\nGear cycle · '+G.L+(G.L===1?' turn':' turns');
+  for(const id of ['dPen','dWob','dSize']) $('#'+id+'Value').textContent=$('#'+id).value+'%';
+  $('#dSizeValue').textContent+=({'-12':' · octave down',12:' · octave up'}[octOf(D.voice,D.size)]||'');
+  $('#dSpinValue').textContent=D.spin ? Math.abs(D.spin)+(D.spin>0?' clockwise':' counterclockwise'):'Still';
+  const w=readLoom(D.loom);
+  $('#shapeHelp').textContent=w?.coupled?'Size and position move the contact points between rings.':w?.cells||w?.recursive?'The pattern sets the rhythm. The pen shapes the drawing and touch.':'Change the tooth count to change the turns of the pen.';
+  $('#patternHelp').textContent=D.voice==='bass'?'The height of the pen sets the vibrating string length. Low turns give an open string.':
+    D.voice==='pad'?'The moving pen bows three strings. A stroke across a string drives it more strongly than a stroke along it.':
+    D.petals?'Tap a petal to change its drum. Inward turns play hats.':D.pegs?'Tap dots to cycle through hits, accents, ghost notes and rests.':
+    D.voice==='drums'?'The angle of each outer turn selects a drum zone.':
+    w?.cells?'Living ring · Rule '+w.rule+' · '+w.slots+' cells':w?.recursive?'Recursive wheels · '+w.depth+' layers':w?.walk?'Graph walk':w?.spokes?'Radial strings':w?'Woven plates':'The turns of the pen trigger notes. Open the Loom to weave a pattern.';
+  $('#braidHelp').hidden=!canWeave(D.voice)||!!w;
+  $('#dThread').closest('label').hidden=!canWeave(D.voice)||!!w;
+  $('#loom').textContent=w?'Edit pattern in Loom':'Open Loom';
+}
+
 $('#dWing').onchange = edit(e => { D.wing = +e.target.value; });
 $('#dThread').onchange = edit(e => { D.thread = +e.target.value; });
 $('#kit').onchange = edit(e => setKit(e.target.value));
 $('#lean').oninput = edit(e => { D.lean = +e.target.value; });
-$('#dVoice').onchange = edit(e => { D.voice = e.target.value; voiceDefaults(false); });
 function fillRings() { $('#dRing').innerHTML = RINGS.map(r => `<option value="${r}">${r} · ${moodOfRing(r).name}</option>`).join(''); }
 fillRings();
 $('#dRing').onchange = edit(e => { D.ring = +e.target.value; });
@@ -2005,8 +3587,15 @@ for (const [id, key] of [['#dCount', 'count'], ['#dSym', 'sym']]) {
   $(id).onclick = edit(e => { const v = e.target.dataset && e.target.dataset.v; if (v) D[key] = +v; });
 }
 $('#gearRow').innerHTML = [0, 1, 2].map(i =>
-  `<span class="grp" id="g${i}">Gear ${i + 1} teeth <input type="range" id="dT${i}" min="3" step="1"><b id="dN${i}"></b><button id="dO${i}" title="Roll inside or outside its parent"></button></span>`).join('');
+  `<div class="tooth" id="g${i}"><label for="dT${i}">Gear ${i+1} teeth <b id="dN${i}"></b></label>
+    <button aria-label="One fewer tooth on gear ${i+1}">−</button><input type="range" id="dT${i}" min="3" step="1">
+    <button aria-label="One more tooth on gear ${i+1}">+</button><button id="dO${i}" title="Roll inside or outside its parent"></button></div>`).join('');
 for (let i = 0; i < 3; i++) {
+  const slider=$('#dT'+i);
+  for(const dir of [-1,1]) {
+    const button=dir<0?slider.previousElementSibling:slider.nextElementSibling;
+    button.onclick=edit(()=>{D.gears[i].teeth=clamp(+slider.value+dir,3,+slider.max);});
+  }
   $('#dT' + i).oninput = edit(e => { D.gears[i].teeth = +e.target.value; });
   $('#dO' + i).onclick = edit(() => { D.gears[i].out = !D.gears[i].out; });
 }
@@ -2014,7 +3603,16 @@ $('#dPen').oninput = edit(e => { D.pen = e.target.value / 100; });
 $('#dWob').oninput = edit(e => { D.wobble = e.target.value / 100; });
 $('#dSpin').oninput = edit(e => { D.spin = +e.target.value; });
 $('#dSize').oninput = edit(e => { D.size = e.target.value / 100; });
-$('#dice').onclick = () => roll(true);
+$('#top').addEventListener('change',()=>sliderGesture=null);
+$('#top').addEventListener('pointerdown',()=>sliderGesture=null);
+$('#dice').onclick=()=>{
+  if(!selected) {roll(true);voiceCache.clear();return;}
+  edit(()=>{
+    const c=randomCfg(D.ring);
+    D.count=c.count; D.gears=c.gears; D.pen=randInt(45,115)/100;
+    D.wobble=randInt(1,22)/100; D.spin=randInt(-6,6);
+  })();
+};
 
 // ---------- interaction ----------
 let grabbed = null, hover = null, down = null;
@@ -2039,118 +3637,121 @@ function restart() {
     e.age = e.env = e.flash = 0; e.x = e.hx; e.y = e.hy;
   }
 }
-$('#align').onclick = restart;
-$('#intro').addEventListener('pointerdown', () => {
+$('#align').onclick = () => { restart(); setPaused(false); closeControls(); };
+$('#intro').addEventListener('click', () => {
+  document.body.classList.remove('starting');
   restart(); initAudio();
   $('#intro').classList.add('gone');
-  showHint();
+  $('#toast').classList.remove('show');
+  wake();
 });
-// The instructions sit under the top bar and count themselves down; resting the pointer on them holds the clock.
-const HINT_MS = 12000;
-let hintLeft = 0, hintHover = false;
-function showHint() {
-  if (ENG.some(e => e.petals && !e.dying)) return toast('Tap an arc to change its drum · inward turns play hats');
-  if (ENG.some(e => e.pegs && !e.dying)) {
-    toast('Tap a dot to cycle through hit, accent, ghost and rest · kick is innermost');
-    return;
-  }
-  const r = $('#top').getBoundingClientRect();
-  if (r && r.bottom > 0) $('#hint').style.top = r.bottom + 10 + 'px';
-  hintLeft = HINT_MS; $('#hintBar').style.width = '100%'; $('#hint').classList.add('show');
-}
-$('#hint').addEventListener('pointerenter', () => { hintHover = true; });
-$('#hint').addEventListener('pointerleave', () => { hintHover = false; });
-setInterval(() => {
-  if (hintLeft <= 0) return;
-  if (!hintHover) hintLeft -= 50;
-  $('#hintBar').style.width = Math.max(0, hintLeft / HINT_MS * 100) + '%';
-  if (hintLeft <= 0) $('#hint').classList.remove('show');
-}, 50);
 art.addEventListener('contextmenu', e => e.preventDefault());
 art.addEventListener('pointerdown', e => {
+  const {x,y}=canvasPoint(e);
   interacted();
   if (document.activeElement && document.activeElement !== document.body && document.activeElement.blur) document.activeElement.blur();   // a dropdown must not hold on to the first click
-  const m = hit(e.clientX, e.clientY);
-  if (e.button === 2 || e.ctrlKey) {            // right-click clears: a machine, or on empty space the ink
-    if (!m) for (const drum of [...ENG].reverse()) {
-      const pin = pegAt(drum,e.clientX,e.clientY);
-      if (!pin) continue;
-      drum.pegs = drum.pegs.slice(0,pin.index)+'0'+drum.pegs.slice(pin.index+1);
-      writeHash();
-      return;
-    }
-    if (m) { uproot(m); if (hover === m) hover = null; } else paintBg();
+  if ($('#bar').classList.contains('open') || !$('#mix').classList.contains('hidden')) { closeControls(); return; }
+  let m = hit(x, y);
+  if(designing && selected && Math.hypot(selected.x-x,selected.y-y)<Math.max(30,selected.size*.45)) m=selected;
+  if (document.body.classList.contains('covered')) { document.body.classList.remove('covered'); return; }
+  if (!designing) {
+    if(e.button!==0 || e.ctrlKey) return;
+    art.setPointerCapture(e.pointerId);
+    down={x,y,m,moved:false};
     return;
   }
-  if (e.shiftKey && m) {                        // pick a machine's design up into the top bar
-    Object.assign(D, m.design()); dirty = true; syncTop();
+  if (e.button === 2 || e.ctrlKey) {            // right-click clears: a machine, or on empty space the ink
+    if (!m) for (const drum of [...ENG].reverse()) {
+      const pin = pegAt(drum,x,y);
+      if (!pin) continue;
+      remember(drum);
+      drum.pegs = drum.pegs.slice(0,pin.index)+'0'+drum.pegs.slice(pin.index+1);
+      pickInstrument(drum); writeHash();
+      return;
+    }
+    if (m) removeInstrument(m); else paintBg();
+    return;
+  }
+  if (e.shiftKey && m) {                        // duplicate a machine for placement
+    pickInstrument(null); nextDesign=m.design(); pickInstrument(null,true);
     m.flash = 1; m.labelAt = performance.now(); toast('Design picked up');
     return;
   }
-  if (!m) for (const drum of [...ENG].reverse()) {
-    const region = petalAt(drum,e.clientX,e.clientY);
+  if (!m && !placing) for (const drum of [...ENG].reverse()) {
+    const region = petalAt(drum,x,y);
     if (region >= 0) {
+      remember(drum);
       const next = (+drum.petals[region]+1)%KIT.length;
       drum.petals = drum.petals.slice(0,region)+next+drum.petals.slice(region+1);
       toast(KIT[next]+' · the pen plays here on an outward turn');
-      writeHash(); return;
+      pickInstrument(drum); writeHash(); return;
     }
-    const pin = pegAt(drum,e.clientX,e.clientY);
+    const pin = pegAt(drum,x,y);
     if (!pin) continue;
     const {index,row,step}=pin, height=(+drum.pegs[index]+1)%4;
+    remember(drum);
     drum.pegs=drum.pegs.slice(0,index)+height+drum.pegs.slice(index+1);
     if (height && audible()) SYN[KIT[row]](AC.currentTime+.006,[0,.42,.64,.18][height],0,{height,arc:.25});
-    writeHash();
+    pickInstrument(drum); writeHash();
     toast(KIT[row]+' · '+(step+1)+' · '+pegNames[height]);
     return;
   }
   art.setPointerCapture(e.pointerId);
-  down = { x: e.clientX, y: e.clientY, moved: false, m };
-  if (m) { grabbed = m; m.offx = m.hx - e.clientX; m.offy = m.hy - e.clientY; art.className = 'grabbing'; }
+  down = { x, y, moved: false, m };
+
 });
 art.addEventListener('pointermove', e => {
-  if (down && down.m && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5) down.moved = true;
+  const {x,y}=canvasPoint(e);
+  if (down && down.m && Math.hypot(x - down.x, y - down.y) > 5) down.moved = true;
+  if (down?.m && down.moved && !grabbed) {
+    if(designing) remember(down.m);
+    grabbed=down.m; grabbed.offx=grabbed.hx-down.x; grabbed.offy=grabbed.hy-down.y;
+  }
   if (grabbed) {
     lastInput = performance.now();
     const box = field();
-    grabbed.hx = clamp(e.clientX + grabbed.offx, box.left, box.left + box.w);
-    grabbed.hy = clamp(e.clientY + grabbed.offy, box.top, box.top + box.h);
+    grabbed.hx = clamp(x + grabbed.offx, box.left, box.left + box.w);
+    grabbed.hy = clamp(y + grabbed.offy, box.top, box.top + box.h);
     return;
   }
-  hover = hit(e.clientX, e.clientY);
+  hover = hit(x, y);
   art.className = hover ? 'grab' : '';
-  const drum = ENG.find(m => pegAt(m,e.clientX,e.clientY));
-  const flower = ENG.find(m => petalAt(m,e.clientX,e.clientY)>=0);
+  const drum = ENG.find(m => pegAt(m,x,y));
+  const flower = ENG.find(m => petalAt(m,x,y)>=0);
   if (!hover && flower) hover = flower;
   art.style.cursor = flower || !hover && drum ? 'pointer' : '';
-  art.title = !hover && drum ? KIT[pegAt(drum,e.clientX,e.clientY).row] + ' · click for hit, accent, ghost, rest' : '';
+  art.title = !hover && drum ? KIT[pegAt(drum,x,y).row] + ' · click for hit, accent, ghost, rest' : '';
 });
 art.addEventListener('pointerup', e => {
+  const {x,y}=canvasPoint(e);
   const now = performance.now();
   // On empty space only the press and release points count: a stray move event (browsers send one after a dropdown closes) must not cancel the click.
-  if (down && !down.moved && Math.hypot(e.clientX - down.x, e.clientY - down.y) <= 5) {
-    if (down.m) {                               // re-gear an existing machine to the current design
-      const m = down.m;
-      m.apply(D); alignKit(m); m.flash = 1; m.labelAt = now;
-      pulses.push({ x: m.x, y: m.y, r: 4, a: 1, col: colorAt(m.pal, m.hue) });
-      voteMood(); audition(m);
-    } else {
-      const m = plant(e.clientX, e.clientY, D);
-      if (m) {
-        m.flash = 1; m.labelAt = now; audition(m);
-        if (!dirty) roll(false);                // untouched knobs: offer something fresh for the next one
-      }
-    }
-  }
+  if (down && !down.moved && Math.hypot(x - down.x, y - down.y) <= 5) {
+    if (!designing) {
+      if (down.m) { down.m.flash=1; audition(down.m); }
+      else document.body.classList.toggle('covered');
+    } else if (down.m) {
+      const stack=liveMachines().filter(a=>Math.hypot(a.x-x,a.y-y)<Math.max(30,a.size*.45));
+      const m=stack.includes(selected) ? stack[(stack.indexOf(selected)+1)%stack.length] : down.m;
+      pickInstrument(m); audition(m);
+    } else if(placing) {
+      const m=plant(x,y,D);
+      if(m) { remember(m,'add'); pickInstrument(m); audition(m); }
+    } else pickInstrument(null);
+  } else if(designing && down?.m && down.moved) pickInstrument(down.m);
   if (grabbed) grabbed.drift.p = -grabbed.age * grabbed.drift.fx;   // avoid a jump when it lets go
   grabbed = null; down = null; art.className = hover ? 'grab' : '';
 });
+art.addEventListener('pointercancel',()=>{grabbed=down=null;});
 art.addEventListener('wheel', e => {
+  const {x,y}=canvasPoint(e);
+  if(!designing) return;
   e.preventDefault();
-  const m = hit(e.clientX, e.clientY) || hover;
+  const m = hit(x, y) || hover;
   if (!m) return;
   lastInput = performance.now();
-  m.p0 = clamp(m.p0 - Math.sign(e.deltaY) * 0.04, 0.05, 1.45); m.fit(); m.flash = 0.6;
+  if(selected!==m) pickInstrument(m);
+  edit(()=>{D.pen=clamp(D.pen-Math.sign(e.deltaY)*.04,.05,1.45);})();
 }, { passive: false });
 
 // ---------- garden controls (bottom bar) ----------
@@ -2167,12 +3768,12 @@ const setBpm = v => {
 };
 $('#tempo').value = S.bpm; $('#bpm').textContent = S.bpm; $('#tempo').oninput = e => setBpm(+e.target.value);
 $('#mem').value = S.memory; $('#mem').oninput = e => S.memory = +e.target.value;
-const toggleSound = () => { S.sound = !S.sound; $('#snd').classList.toggle('on', S.sound); if (S.sound) initAudio(); setMaster(); };
+const toggleSound = () => { S.sound = !S.sound; $('#snd').classList.toggle('on', S.sound); $('#snd').setAttribute('aria-pressed',String(S.sound)); if (S.sound) initAudio(); setMaster(); };
 const toggleRain = () => {
   S.rain = !S.rain; $('#rain').classList.toggle('on', S.rain);
   if (AC) rainGain.gain.setTargetAtTime(S.rain ? RAIN : 0, AC.currentTime, 0.2);
 };
-const toggleGears = () => { S.showGears = !S.showGears; $('#gears').classList.toggle('on', S.showGears); };
+const toggleGears = () => { S.showGears = !S.showGears; marks.style.display=S.showGears?'':'none'; $('#gears').classList.toggle('on', S.showGears); };
 const toggleJourney = () => {
   S.journey = !S.journey; $('#journey').classList.toggle('on', S.journey);
   hud(); toast(S.journey ? 'Journey on · drag machines so their pens sweep up the seeds ✦' : 'Journey off · no seeds, the key stays put');
@@ -2183,13 +3784,32 @@ const toggleTheme = () => {
   $('#theme').textContent = S.theme === 'paper' ? 'Neon' : 'Paper';
   paintBg(); syncTop();
 };
-const clearGarden = () => { for (const m of ENG) m.dying = true; paintBg(); };
+const clearGarden = () => { for (const m of ENG) m.dying = true; resetEditor(); paintBg(); };
 function save() {
   const a = document.createElement('a');
-  a.download = `orbitals-${Date.now()}.png`; a.href = art.toDataURL('image/png'); a.click();
+  let image=trace.on ? over : art;
+  if (!trace.on && S.showGears) {
+    image=document.createElement('canvas');
+    image.width=art.width; image.height=art.height;
+    const ctx=image.getContext('2d');
+    ctx.drawImage(art,0,0); ctx.drawImage(marks,0,0);
+  }
+  a.download = `orbitals-${Date.now()}.png`; a.href = image.toDataURL('image/png'); a.click();
 }
 // Gardens: ready-made combinations of voices, mood and tempo, the same every time, for hearing how things sit together.
 const GARDENS = [
+  {name:'Firewheel', hash:'#g=104.0.0.0.0.83.1666667~4.2.1.1.3.92.5.11.29.500.420.0.0.24i12i6i.0.0.30000.8.mr23z1202z1020~0.2.1.1.3.79.8.8.19.233.394.0.1.16i8i4i.523599.0.30000.8.mc16z170z0z4482~3.2.1.1.3.87.6.12.19.767.394.0.1.16i8i4i.523599.0.30000.8.mc16z240z0z420~1.2.1.1.3.83.6.10.22.255.665.0.0.24i8i4i.1570796.0.30000.8~2.2.1.1.3.78.8.9.22.745.665.0.0.32i8i4i.0.0.30000.12~5.0.1.1.3.115.0.10.17.500.714.0.0.18i12i7o.4712389.1274290.24226.4.1.0.p13041403'},
+  {name:'Glasshouse', hash:'#g=72.0.0.0.0.94.1600000.1~2.1.1.1.3.82.12.12.31.500.466.0.1.35i8i4i.1570796.0.30000.16~4.1.1.1.3.85.7.9.23.500.590.0.0.28i8i4i.0.0.30000.8.mc8z204z0z49~3.1.1.1.3.91.6.11.18.226.470.0.0.14i8i4i.0.0.30000.12.mc12z170z0z411~3.1.1.1.3.91.6.9.18.774.470.0.1.14i8i4i.3141593.0.30000.12.mc12z240z0z104~0.1.1.1.3.95.6.10.13.500.280.0.0.12i6i4i.1570796.0.30000.16.mr33z102z201'},
+  {name:'Undertow', hash:'#g=94.0.0.0.0.81.1777778~1.0.1.1.3.89.4.10.24.164.523.0.0.18i9i4i.942478.0.30000.8~4.0.1.1.3.95.6.10.29.500.450.0.1.18i9i4i.4294000.0.30000.4.mc8z60z5z49~0.0.1.1.3.91.8.10.17.625.500.0.0.9i6i3i.1047198.0.30000.4.mc6z102z4z11z8~3.0.1.1.3.81.5.10.15.370.450.0.0.12i6i3i.0.0.30000.4.mc16z0z4z0z4~5.0.1.1.3.115.0.10.17.833.523.0.0.18i12i7o.4712389.1274290.24226.4.1.0.p13041403'},
+  {name:'Octahedron', hash:'#g=98.0.0.0.0.77.1777778~0.0.1.1.3.84.0.10.28.482.465.0.0.36i12i6i.4745733.0.30000.8.mc16z204z4z109z2~3.0.1.1.3.84.0.10.28.500.465.0.1.36i12i6i.4745733.0.30000.8.mc16z170z4z2040z2~4.0.1.1.3.132.0.10.28.519.512.0.0.36i12i6i.695737.0.30000.8.mc16z204z4z411z4~0.0.1.1.3.132.0.10.28.511.541.0.1.36i12i6i.695737.0.30000.8.mc16z170z4z8080z4~3.0.1.1.3.56.0.10.28.501.491.0.0.24i12i6i.1746390.0.30000.8.mc16z0z4z1004z4~4.0.1.1.3.56.0.10.28.489.467.0.1.24i12i6i.1746390.0.30000.8.mc16z204z4z420z4~1.0.1.1.3.95.5.10.18.145.570.0.1.18i9i4i.0.0.30000.8~5.0.1.1.3.115.0.10.19.855.430.0.0.18i12i7o.4712389.1274290.24226.4.1.0.p13041403'},
+  {name:'Lo Shu', hash:'#g=86.0.0.0.0.89.1100000~4.5.1.1.3.90.0.10.13.245.219.0.0.9i12i6i.4712389.0.30000.8.mc16z240z1z592d~3.0.1.1.3.90.0.10.13.500.219.0.1.36i12i6i.4712389.0.30000.8.mc16z240z0z200~0.0.1.1.3.90.0.10.13.755.219.0.0.6i12i6i.4712389.0.30000.8.mc16z240z0z24d2~4.0.1.1.3.90.0.10.13.245.500.0.1.12i12i6i.4712389.0.30000.8.mc16z204z1z2042~3.4.1.1.3.90.0.10.13.500.500.0.0.12i12i6i.4712389.0.30000.8.mc16z204z0z1498~0.1.1.1.3.90.0.10.13.755.500.0.1.6i12i6i.4712389.0.30000.8.mc16z204z1z4b25~4.0.1.1.3.90.0.10.13.245.781.0.0.9i12i6i.4712389.0.30000.8.mc16z170z1z690~3.0.1.1.3.90.0.10.13.500.781.0.1.4i12i6i.4712389.0.30000.8.mc16z170z0z6967~0.0.1.1.3.90.0.10.13.755.781.0.0.18i12i6i.4712389.0.30000.8.mc16z170z1z1008'},
+  {name:'Crown', hash:'#g=92.1.0.0.0.65.1000000~4.5.1.1.3.45.0.10.30.713.500.0.0.3i8i6i.280000.0.30000.16.mc8z204z4z11z2~0.5.1.1.3.45.0.10.30.672.625.0.1.3i8i6i.3421593.0.30000.16.mc16z170z5z1084z2~4.5.1.1.3.45.0.10.30.566.703.0.0.3i8i6i.390000.0.30000.16.mc8z240z4z42z2~3.5.1.1.3.45.0.10.30.434.703.0.1.3i8i6i.3531593.0.30000.16.mc12z90z4z210z2~0.5.1.1.3.45.0.10.30.328.625.0.0.3i8i6i.500000.0.30000.16.mc12z204z4z842z2~4.5.1.1.3.45.0.10.30.287.500.0.1.3i8i6i.3641593.0.30000.16.mc8z204z4z24z2~3.5.1.1.3.45.0.10.30.328.375.0.0.3i8i6i.610000.0.30000.16.mc12z170z4z84z2~0.5.1.1.3.45.0.10.30.434.297.0.1.3i8i6i.3751593.0.30000.16.mc16z240z5z4220z2~4.5.1.1.3.45.0.10.30.566.297.0.0.3i8i6i.720000.0.30000.16.mc8z90z4z81z2~0.5.1.1.3.45.0.10.30.672.375.0.1.3i8i6i.3861593.0.30000.16.mc16z204z5z291z2'},
+
+  {name:'Cube',hash:'#g=88.0.0.0.0.78.1000000~0.4.1.1.3.12.0.10.28.643.643.0.0.24i12i6i.0.0.30000.16.mc16z170z4z101z2~0.4.1.1.3.12.0.10.28.643.643.0.1.24i12i6i.3141593.0.30000.16.mc16z170z4z40z2~0.4.1.1.3.12.0.10.28.643.357.0.0.24i12i6i.3769911.0.30000.16.mc16z170z4z404z2~0.4.1.1.3.12.0.10.28.643.357.0.1.24i12i6i.628319.0.30000.16.mc16z170z4z1000z2~0.4.1.1.3.12.0.10.28.357.643.0.0.24i12i6i.3769911.0.30000.16.mc16z170z4z2010z2~0.4.1.1.3.12.0.10.28.357.643.0.1.24i12i6i.628319.0.30000.16.mc16z170z4z400z2~0.4.1.1.3.12.0.10.28.357.357.0.0.24i12i6i.0.0.30000.16.mc16z170z4z8040z2~0.4.1.1.3.12.0.10.28.357.357.0.1.24i12i6i.3141593.0.30000.16.mc16z170z4z8z2'},
+  {name:'Borromean',hash:'#g=92.0.0.0.0.78.1777778~0.0.1.1.3.84.0.10.21.493.474.0.1.36i12i6i.4745733.0.30000.4.mc8z204z4z49z4~0.0.1.1.3.132.0.10.21.511.520.0.0.36i12i6i.695737.0.30000.4.mc8z204z4z24z8~0.0.1.1.3.56.0.10.21.496.484.0.1.24i12i6i.1746390.0.30000.4.mc8z0z4z0z8~4.0.1.1.3.89.9.11.22.195.560.0.0.18i9i4i.942478.0.30000.8~1.0.1.1.3.95.5.10.18.806.450.0.1.18i9i4i.0.0.30000.8'},
+  {name:'Tidepool', hash:'#g=96.0.0.0.0.84.1777778~4.0.1.1.3.95.6.10.32.332.500.0.1.18i9i4i.4294000.0.30000.4.mc8z60z5z49~0.0.1.1.3.91.8.10.15.559.470.0.0.9i6i3i.1047198.0.30000.4.mc6z102z4z11z8~1.0.1.1.3.99.6.10.18.787.287.0.1.18i9i4i.0.0.30000.8~5.0.1.1.3.115.0.10.19.787.706.0.0.18i12i7o.4712389.1274290.24226.4.1.0.p13041403~3.0.1.1.3.81.5.10.14.545.755.0.1.12i6i3i.0.0.30000.4.mc16z0z4z0'},
+  {name:'Long Orbit', hash:'#g=96.0.0.0.0.84.1777778~4.0.1.1.3.95.6.10.32.332.500.0.1.18i9i4i.4294000.0.30000.4.mc8z60z5z49~0.0.1.1.3.91.8.10.15.529.500.0.0.9i6i3i.1047198.0.30000.4.mc6z102z4z10~1.0.1.1.3.99.6.10.18.735.287.0.1.18i9i4i.0.0.30000.8~5.0.1.1.3.115.0.10.19.735.706.0.0.18i12i7o.4712389.1274290.24226.4.1.0.p13041403'},
+  {name:'Starwalk', hash:'#g=88.0.0.0.0.76.1777778~0.4.1.1.3.91.7.14.30.500.500.0.0.15i8i4i.380000.0.30000.4.' + PETERSEN + '~4.4.1.1.3.88.2.8.16.155.588.0.1.24i8i4i.0.0.30000.24.m15z0z0z0z4z294~3.4.1.1.3.85.5.11.16.845.393.0.1.30i8i4i.230000.0.30000.24.m15z0z0z0z3z520'},
   {name:'Three Bodies', hash:'#g=110.0.0.0.1.75~5.2.2.3.3.21.36.10.8.522.523.0.1.80i5i4i.2234021.174533.30000.4.1.0.p13041403~5.2.3.3.3.21.36.10.8.302.513.0.0.80i5i4i.2234021.174533.30000.4.1.0.p13041403~0.2.3.3.3.21.36.10.15.742.518.0.1.80i5i4i.2234021.174533.30000.32~1.2.1.1.2.87.6.10.23.522.523.0.1.32i8i4i.288000.174533.30000.8~2.2.1.1.3.83.14.8.18.302.513.0.0.48i8i4i.2234021.174533.30000.16~3.2.1.1.3.76.12.8.14.742.518.0.0.48i8i4i.2234021.174533.30000.24'},
   { name:'Afterglow', seed:7, mood:'Dusk', bpm:76, voices:['bell'],
     score:[[18,1,.85,0,0,.14,.5,.5,.15/TAU,0,4]] },
@@ -2274,12 +3894,13 @@ const GARDENS = [
   { name: 'Surprise' },
 ];
 function loadGarden(g) {
+  resetEditor();
   if (g.hash) {
     decodeGarden(g.hash);
     roll(false); restart(); toast(g.name);
     return;
   }
-  pinLayout(0); setResonance(false);
+  SHIFT=0; fillRings(); pinLayout(0); setResonance(false);
   if (!g.voices) {                              // Surprise: a different band every time
     seedRandom(Date.now());
     const n = randInt(3, 6), voices = [pick([...MELODIC])];
@@ -2305,29 +3926,152 @@ function loadGarden(g) {
     const [x, y] = bestSpot(); plant(x, y, D, true);
   }
   roll(false); voteMood(true); hud();
+  if(designing) {refreshTargets(); fitStage();}
   restart();
   if (ENG.some(e => e.petals && !e.dying)) return toast('Tap an arc to change its drum · inward turns play hats');
   if (g.voices.includes('drums')) return toast('Tap rings · kick, snare, hat, rim, shaker from centre out');
   toast(`${g.name} · ${M.name} · ${g.voices.map(v => VOICES[v].name).join(', ')}`);
 }
+// The first nine are scores with fixed geometry. Each miniature traces the
+// same gear trains as the full piece, with the wobble held at its midpoint.
+const featured = {
+  Firewheel: ['#ff9566','Nested keys turn against a four-petal drum.'],
+  Octahedron: ['#96e4ff','Six voices weave eight triangles over a backbeat.'],
+  'Lo Shu': ['#ffbf72','A magic square slips out of sync, one row at a time.'],
+  Crown: ['#bea4ff','Ten rings pass low notes across a decagon.'],
+  Glasshouse: ['#82e9cd','Two glass lines drift apart over bowed strings.'],
+  Borromean: ['#ff91be','Three strands weave a fifth into the marimba.'],
+  Undertow: ['#86c0ff','The moving marimba wakes a silent glass ring.'],
+  Cube: ['#eca0ff','Eight marimbas wind around twelve edges.'],
+  Tidepool: ['#80e0f8','Listen for the glass when two tracks meet.']
+};
 const collections = {
-  Compositions: ['Three Bodies','Low Water','Swallowtail','Petal Study','Parallax'],
-  Studies: ['Afterglow','Bow Lines','Drum Lab','Breath','Five / Seven','Euclid in E','One Tooth'],
-  Experiments: ['Counterflight','The Return','Refractions','After Hours','Surprise']
+  Featured:Object.keys(featured),
+  Compositions:['Long Orbit','Three Bodies','Low Water','Swallowtail','Petal Study','Parallax'],
+  Studies:['Starwalk','Afterglow','Bow Lines','Drum Lab','Breath','Five / Seven','Euclid in E','One Tooth'],
+  Experiments:['Counterflight','The Return','Refractions','After Hours','Surprise']
 };
-const gardenMenu = $('#gardenSel');
-gardenMenu.replaceChildren(new Option('Seed Garden',''));
-for (const [label,names] of Object.entries(collections)) {
-  const group = document.createElement('optgroup');
-  group.label = label;
-  for (const name of names) group.append(new Option(name,GARDENS.findIndex(g => g.name === name)));
-  gardenMenu.append(group);
+const playlist=Object.values(collections).flat().map(name=>GARDENS.find(g=>g.name===name));
+const library=$('#library');
+let playing=null,original='',undoTimer,idleTimer,designing=false;
+function miniature(hash) {
+  const [header,...parts]=hash.split('~'), aspect=+header.split('.')[6]/1e6;
+  const paths=parts.map(part=>{
+    const f=part.split('.'), gears=Array.from(f[13].matchAll(/(\d+)([io])/g),m=>({teeth:+m[1],out:m[2]==='o'}));
+    const G=geometry({ring:RINGS[f[1]],count:+f[2],gears},f[20]?.startsWith('p') ? null : shapeOf(VOICE_ORDER[f[0]]));
+    const pen=f[5]/100, size=f[8]/(G.ext+pen*G.radii[G.n]);
+    let d='';
+    for(let i=0;i<=240;i++) {
+      const [x,y]=penXY(G,TAU*i*Math.min(G.L,6)/240,pen,f[14]/1e6);
+      d+=(i?'L':'M')+(f[9]*aspect/10+x*size).toFixed(1)+' '+(f[10]/10+y*size).toFixed(1);
+    }
+    return '<path d="'+d+'" opacity="'+(f[12]==='1' ? .73 : 1)+'"/>';
+  });
+  return '<svg aria-hidden="true" viewBox="-4 -4 '+(100*aspect+8)+' 108" fill="none" stroke="currentColor" stroke-width="1.25">'+paths.join('')+'</svg>';
 }
-$('#gardenSel').onchange = e => {
-  const i = e.target.value;
-  e.target.value = ''; e.target.blur();          // back to the placeholder, so the same garden can be picked again
-  if (i !== '') { interacted(); loadGarden(GARDENS[+i]); }
+function buildShelf() {
+  const shelf=$('#shelf');
+  for(const [group,names] of Object.entries(collections)) {
+    if(group!=='Featured') shelf.append(Object.assign(document.createElement('h3'),{textContent:group}));
+    const section=document.createElement('section');
+    for(const name of names) {
+      const garden=playlist.find(g=>g.name===name), b=document.createElement('button');
+      b.dataset.name=name;
+      b.textContent=name;
+      if(featured[name]) {
+        const [tint,note]=featured[name];
+        b.style.setProperty('--tint',tint);
+        b.className='piece';
+        b.innerHTML=miniature(garden.hash)+'<b>'+name+'</b><small>'+note+'</small>';
+      }
+      b.onclick=()=>chooseGarden(garden);
+      section.append(b);
+    }
+    shelf.append(section);
+  }
+}
+function nameGarden(garden,hash) {
+  playing=garden;
+  original=hash;
+  $('#seedName').textContent=garden?.name || 'My garden';
+  $('#browse').title='Browse gardens';
+}
+function setPaused(paused) {
+  S.paused=paused;
+  $('#pausePlay').textContent=paused?'▶':'Ⅱ';
+  $('#pausePlay').setAttribute('aria-label',paused?'Play':'Pause');
+  setMaster();
+  wake();
+}
+function closeControls() {
+  $('#bar').classList.remove('open');
+  $('#more').setAttribute('aria-expanded','false');
+  $('#mix').classList.add('hidden');
+  $('#mixBtn').classList.remove('on');
+  closeMenus();
+}
+function chooseGarden(garden) {
+  const prior={hash:encodeGarden(),playing,original,paused:S.paused};
+  const theme=S.theme;
+  library.close(); closeControls(); interacted();
+  document.body.classList.remove('covered');
+  hover=grabbed=down=null;
+  loadGarden(garden);
+  if(theme!==S.theme) toggleTheme();
+  setPaused(false);
+  nameGarden(garden,encodeGarden());
+  writeHash();
+  toast(garden.name);
+  const undo=$('#restore');
+  clearTimeout(undoTimer);
+  undo.hidden=!!prior.playing && prior.hash===prior.original;
+  undoTimer=setTimeout(()=>undo.hidden=true,8000);
+  undo.onclick=()=>{
+    undo.hidden=true; decodeGarden(prior.hash); restart();
+    nameGarden(prior.playing,prior.original); setPaused(prior.paused); writeHash(); toast('Garden restored');
+  };
+}
+function stepGarden(delta) {
+  const i=playlist.indexOf(playing);
+  chooseGarden(playlist[mod((i<0 && delta<0 ? 0 : i)+delta,playlist.length)]);
+}
+$('#prevSeed').onclick=()=>stepGarden(-1);
+$('#nextSeed').onclick=()=>stepGarden(1);
+$('#browse').onclick=()=>{
+  closeControls();
+  if(!$('#shelf').childElementCount) buildShelf();
+  for(const b of library.querySelectorAll('[data-name]')) b.setAttribute('aria-current',String(b.dataset.name===playing?.name));
+  library.showModal(); library.scrollTop=0;
 };
+$('#closeShelf').onclick=()=>library.close();
+library.onclick=e=>{
+  const r=library.getBoundingClientRect();
+  if(e.target===library && (e.clientX<r.left || e.clientX>r.right || e.clientY<r.top || e.clientY>r.bottom)) library.close();
+};
+$('#pausePlay').onclick=()=>setPaused(!S.paused);
+$('#more').onclick=()=>{
+  const open=!$('#bar').classList.contains('open') && $('#mix').classList.contains('hidden');
+  closeControls();
+  $('#bar').classList.toggle('open',open);
+  $('#more').setAttribute('aria-expanded',String(open));
+};
+$('#design').onclick=()=>{
+  closeControls();
+  designing=!designing;
+  document.body.classList.toggle('design',designing);
+  $('#design').setAttribute('aria-pressed',String(designing));
+  $('#design').textContent=designing?'Done':'Design';
+  pickInstrument(null);
+};
+function wake() {
+  document.body.classList.remove('idle');
+  clearTimeout(idleTimer);
+  idleTimer=setTimeout(()=>{
+    if(!S.paused && !library.open && !$('#bar').classList.contains('open') && $('#mix').classList.contains('hidden'))
+      document.body.classList.add('idle');
+  },5000);
+}
+for(const event of ['pointermove','pointerdown','keydown','focusin']) addEventListener(event,wake);
 
 // mixer panel: per-voice volume by ear
 const MIX_NAMES = { kalimba: 'Marimba', bell: 'Glass', keys: 'Felt keys', bass: 'Upright', pad: 'Strings', drums: 'Drums', fx: 'Seed chimes', reverb: 'Reverb' };
@@ -2337,7 +4081,7 @@ function mixSync() {
 $('#mixRows').innerHTML = Object.keys(LEVEL).map(k =>
   `<div class="mrow"><span>${MIX_NAMES[k]}</span><input type="range" id="mx_${k}" min="0" max="300" step="5"><b id="mv_${k}"></b></div>`).join('');
 for (const k of Object.keys(LEVEL)) $('#mx_' + k).oninput = e => { setLevel(k, e.target.value / 100); mixSync(); };
-$('#mixBtn').onclick = () => { const hid = $('#mix').classList.toggle('hidden'); $('#mixBtn').classList.toggle('on', !hid); };
+$('#mixBtn').onclick = () => { $('#bar').classList.remove('open'); const hid = $('#mix').classList.toggle('hidden'); $('#mixBtn').classList.toggle('on', !hid); };
 $('#mixReset').onclick = () => { for (const k of Object.keys(LEVEL)) setLevel(k, 1); mixSync(); };
 mixSync();
 // ---------- sharing ----------
@@ -2351,7 +4095,7 @@ function encodeGarden() {
   const ms = ENG.filter(e => !e.dying).map(e => [VOICE_ORDER.indexOf(e.voice), RINGS.indexOf(e.cfg.ring), e.cfg.count, e.sym, PACES.indexOf(e.pace),
     Math.round(e.p0 * 100), Math.round(e.pAmp * 100), e.spin + 10, Math.round(e.sizeF * 100), Math.round((e.hx - box.left) / box.w * 1000), Math.round((e.hy - box.top) / box.h * 1000),
     0, e.palIx, e.cfg.gears.map(g => g.teeth + (g.out ? 'o' : 'i')).join(''),
-    ...[e.rot0, e.phase0, e.penRate].map(v => Math.round(v * 1e6)), ...(e.petals ? [e.period,e.wing+1,e.thread,"p"+e.petals] : e.pegs ? [e.period,e.wing+1,e.thread,e.pegs,e.lean] : e.wing || e.thread ? [e.period, e.wing + 1, e.thread] : e.period ? [e.period] : [])].join('.'));
+    ...[e.rot0, e.phase0, e.penRate].map(v => Math.round(v * 1e6)), ...(e.petals ? [e.period,e.wing+1,e.thread,"p"+e.petals] : e.pegs ? [e.period,e.wing+1,e.thread,e.pegs,e.lean] : e.wing || e.thread ? [e.period, e.wing + 1, e.thread] : e.period ? [e.period] : []), ...(e.loom ? [e.loom] : [])].join('.'));
   return '#g=' + [head.join('.'), ...ms].join('~');
 }
 function decodeGarden(hash) {
@@ -2361,13 +4105,16 @@ function decodeGarden(hash) {
   const designs = [];
   for (const p of parts.slice(1, 11)) {
     const f = p.split('.'), n = f.slice(0, 13).map(Number), gears = [...(f[13] || '').matchAll(/(\d+)([io])/g)].map(g => ({ teeth: int(+g[1], 3, 200, 12), out: g[2] === 'o' }));
+    const loom = f.at(-1).startsWith('m') ? f.pop() : null;
+    if (loom && !readLoom(loom)) return false;
     const phases = f.slice(14, 17).map(Number);
     if (phases.length !== 3 || !phases.every(Number.isFinite) || gears.length < 3 || !n.every(Number.isFinite)) return false;
-    designs.push({ d: { voice: VOICE_ORDER[int(n[0], 0, 5, 0)], ring: RINGS[int(n[1], 0, RINGS.length - 1, 0)], count: int(n[2], 1, 3, 1), sym: int(n[3], 1, 3, 1),
+    designs.push({ d: { loom, voice: VOICE_ORDER[int(n[0], 0, 5, 0)], ring: RINGS[int(n[1], 0, RINGS.length - 1, 0)], count: int(n[2], 1, 3, 1), sym: int(n[3], 1, 3, 1),
       pace: PACES[int(n[4], 0, PACES.length - 1, 3)], pen: int(n[5], 5, 145, 80) / 100, wobble: int(n[6], 0, 40, 20) / 100, spin: int(n[7], 0, 20, 10) - 10,
       size: int(n[8], 8, 32, 18) / 100, gears: gears.slice(0, 3), petals: /^p[0-4]{8}$/.test(f[20]) ? f[20].slice(1) : null, pegs: /^[0-3]{80}$/.test(f[20]) ? f[20] : null, lean: int(+f[21],0,33,0),
       wing: int(+f[18], 0, 2, 1) - 1, thread: int(+f[19], 0, 3, 0), period: PERIODS.includes(+f[17]) ? +f[17] : 0 }, phases, x: int(n[9], 0, 1000, 500) / 1000, y: int(n[10], 0, 1000, 500) / 1000, pal: int(n[12], 0, 1, 0) });
   }
+  resetEditor();
   for (const e of ENG) { e.stopDrone(); e.dying = true; e.env = Math.min(e.env, 0.2); }
   motes.length = 0; GAME.seeds = 0;
   SHIFT = int(h[1], 0, RINGS.length - 1, 0); fillRings();
@@ -2389,22 +4136,30 @@ function decodeGarden(hash) {
     }
   }
   syncTop(); voteMood(true); hud();
+  if(designing) {refreshTargets(); fitStage();}
   return true;
 }
 let lastHash = '';
 function writeHash() {
   if (!started) return;                             // leave the address alone until the garden is up
   const h = encodeGarden();
-  if (h === lastHash) return;
+  $('#seedName').textContent=(playing?.name || 'My garden')+(playing && original!==h ? ' *' : '');
+  if(designing && selected?.dying) pickInstrument(null);
+  if (h === lastHash && location.hash===h && new URLSearchParams(location.search).get('garden')===(playing?.name || null)) return;
   lastHash = h;
-  try { history.replaceState(null, '', h); } catch (err) { try { location.replace(h); } catch (e2) {} }
+  const url=new URL(location.href);
+  if(playing) url.searchParams.set('garden',playing.name); else url.searchParams.delete('garden');
+  url.hash=h;
+  try { history.replaceState(null, '', url); } catch (err) { try { location.replace(h); } catch (e2) {} }
 }
 let started = false;
 setInterval(writeHash, 700);
-addEventListener('hashchange', () => { if (location.hash !== lastHash && decodeGarden(location.hash)) { lastHash = location.hash; toast('Garden loaded from link'); } });
+addEventListener('hashchange', () => { if (location.hash !== lastHash && decodeGarden(location.hash)) { lastHash = location.hash; nameGarden(GARDENS.find(g=>g.hash===lastHash),lastHash); restart(); toast('Garden loaded from link'); } });
 $('#share').onclick = () => {
   writeHash();
-  const url = location.href, ok = () => toast('Link copied · it reopens this garden'), no = () => toast('Copy the address bar: it holds this garden');
+  const link=new URL(location.href);
+  if(playing?.hash===encodeGarden()) link.hash='';
+  const url = link.href, ok = () => toast('Link copied · it reopens this garden'), no = () => toast('Copy the address bar: it holds this garden');
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(ok, no); else no();
 };
 $('#snd').onclick = toggleSound;
@@ -2418,25 +4173,33 @@ $('#save').onclick = save;
 for (const b of document.querySelectorAll('#bar button, #top button')) b.addEventListener('pointerdown', interacted);
 
 addEventListener('keydown', e => {
-  if (e.metaKey || e.ctrlKey || e.target.tagName === 'SELECT') return;
+  if(e.target.closest?.('#top') && e.key!=='Escape' && (e.target.matches('input,select') || e.key===' ')) return;
+  if (library.open || document.body.classList.contains('starting') || panel.open || e.metaKey || e.ctrlKey || e.target.tagName === 'SELECT') return;
   const k = e.key.toLowerCase();
-  if (k === ' ') { e.preventDefault(); S.paused = !S.paused; }
+  if (k === 'v' || (trace.on && k === 'escape')) return traceView(!trace.on);
+  if (trace.on && ![' ','m','s'].includes(k)) return;
+  if(k==='escape') {
+    if(placing) { pickInstrument(null); return; }
+    if(document.querySelector('.dd.open')) return;
+    if($('#bar').classList.contains('open') || !$('#mix').classList.contains('hidden')) closeControls();
+    else if(document.body.classList.contains('covered')) document.body.classList.remove('covered');
+    else if(designing) $('#design').click();
+    return;
+  }
+  if(k==='d') { document.body.classList.remove('covered'); $('#design').click(); return; }
+  if(!designing && ['c','r','delete','backspace','1','2','3','4','5','6'].includes(k)) return;
+  if (k === ' ') { if(e.target.tagName==='BUTTON' && e.target.matches(':focus-visible')) return; e.preventDefault(); setPaused(!S.paused); }
   else if (k === 'm') toggleSound();
   else if (k === 'g') toggleGears();
   else if (k === 't') toggleTheme();
-  else if (k === 'r') roll(true);
+  else if (k === 'r') { if(!selected && !placing) pickInstrument(null,true); $('#dice').click(); }
   else if (k === 's') save();
   else if (k === 'c') paintBg();
-  else if (k === 'h') {
-    const hid = $('#bar').classList.toggle('hidden');
-    $('#top').classList.toggle('hidden', hid); $('#hud').style.opacity = hid ? 0 : ''; if (hid) $('#mix').classList.add('hidden');
-  }
-  else if ((k === 'delete' || k === 'backspace') && hover) { uproot(hover); hover = null; }
-  else if (k >= '1' && k <= '6' && hover) {     // quick voice change on the machine under the pointer
-    const v = VOICE_ORDER[+k - 1];
-    if (v !== 'pad') hover.stopDrone();
-    if (v !== 'drums') hover.petals = hover.pegs = null;
-    hover.voice = v; hover.G = geometry(hover.cfg, hover.petals ? null : shapeOf(v)); hover.fit(); hover.measure(); hover.flash = 1; hover.labelAt = performance.now(); audition(hover);
+  else if (k === 'h') { closeControls(); document.body.classList.toggle('covered'); }
+  else if ((k==='delete'||k==='backspace') && (selected||hover)) removeInstrument(selected||hover);
+  else if(k>='1' && k<='6' && (selected||hover||placing)) {
+    if(!selected && !placing) pickInstrument(hover);
+    changeVoice(VOICE_ORDER[+k-1]);
   }
 });
 document.addEventListener('visibilitychange', setMaster);
@@ -2447,9 +4210,9 @@ let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(res
 const MENU_SYNC = [];
 function syncMenus() { for (const f of MENU_SYNC) f(); }
 function closeMenus() { for (const d of document.querySelectorAll('.dd.open')) d.classList.remove('open'); }
-for (const sel of document.querySelectorAll('select')) {
+for (const sel of document.querySelectorAll('select:not(#loomPanel select,#bar select,#top select)')) {
   const wrap = document.createElement('span'), btn = document.createElement('button'), list = document.createElement('div');
-  wrap.className = 'dd' + (sel.closest('#bar') ? ' up' : ''); list.className = 'ddList'; btn.title = sel.title; btn.type = 'button';
+  wrap.className = 'dd' + (sel.closest('#bar,#traceUI') ? ' up' : ''); list.className = 'ddList'; btn.title = sel.title; btn.type = 'button';
   sel.parentNode.insertBefore(wrap, sel); wrap.append(btn, list, sel);
   const sync = () => { btn.disabled = sel.disabled; const o = sel.options[sel.selectedIndex]; btn.textContent = o ? o.textContent : ''; };
   btn.addEventListener('click', e => {
@@ -2496,9 +4259,32 @@ if (!fromLink && Q.has('garden')) {
   const garden = GARDENS.find(g => g.name === Q.get('garden'));
   if (garden) { loadGarden(garden); fromLink = true; }
 }
-if (!fromLink) for (let i = 0; i < 3; i++) { roll(false); const [x, y] = bestSpot(); plant(x, y, D, true); }   // a starter trio: kalimba, bass, pad
+if (!fromLink) {
+  if(DEV || Q.has('seed')) {
+    for(let i=0;i<3;i++) { roll(false); const [x,y]=bestSpot(); plant(x,y,D,true); }
+  } else loadGarden(playlist[0]);
+}
+const initial=encodeGarden();
+const requested=GARDENS.find(g=>g.name===Q.get('garden'));
+nameGarden(GARDENS.find(g=>g.hash===initial) || requested,requested?.hash || initial);
+if(playing) $('#introName').textContent=playing.name+' · '+S.bpm+' BPM';
+$('#introNote').textContent=featured[playing?.name]?.[1] || 'A spirograph music garden';
+$('#toast').classList.remove('show');
+// A 96-tooth ring with a 36-tooth inner gear closes after three turns.
+const emblemGear=geometry({ring:96,count:1,gears:[{teeth:36,out:false}]});
+for(let i=0;i<12;i++) {
+  const path=document.createElementNS('http://www.w3.org/2000/svg','path');
+  let d='';
+  for(let j=0;j<=540;j++) {
+    const [x,y]=penXY(emblemGear,3*TAU*j/540,.56+i*.05,i*.021);
+    d+=(j?'L':'M')+x.toFixed(1)+' '+y.toFixed(1);
+  }
+  path.setAttribute('d',d);
+  $('#rosette').append(path);
+}
 roll(false);
 started = true;
+if (['loop','history'].includes(Q.get('view'))) traceView(true,Q.get('view')==='loop');
 hud();
 requestAnimationFrame(frame);
 </script>
