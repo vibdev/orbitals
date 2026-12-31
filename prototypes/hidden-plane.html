@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Hidden Plane · Orbitals</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0c0c19;color:#faf6eb;font:15px/1.5 system-ui,sans-serif}
+main{max-width:1080px;margin:auto;padding:clamp(16px,4vw,54px)}
+header,footer,.row,.tools,.switch{display:flex;align-items:center;justify-content:space-between;gap:9px}
+header,footer{padding:14px 0;border-bottom:1px solid #ffffff21}
+small,.mono,header,footer{font:11px/1.5 ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase;color:#bdbace}
+header b{color:#ffdc9d;font-weight:500}
+button{font:inherit;color:inherit;cursor:pointer;background:transparent;border:1px solid #ffffff32;border-radius:40px;padding:9px 15px;transition:background .18s}
+button:hover{background:#ffffff12}button:focus-visible,summary:focus-visible{outline:2px solid #ffd487;outline-offset:3px}
+button:disabled{opacity:.48;cursor:wait}
+section{display:grid;grid-template-columns:1.35fr 1fr;align-items:center;gap:3%}
+.slot{position:absolute;transform:translate(-50%,-50%);width:44px;height:44px;border:0;padding:0}.slot:hover{background:#ffda9630}figure{margin:0;position:relative;background:radial-gradient(ellipse,#35255066,transparent 68%)}
+svg{display:block;width:100%;overflow:visible}
+h1{font:400 clamp(36px,4.5vw,60px)/1.06 Georgia,serif;letter-spacing:-.05em;margin:12px 0 16px}
+p{color:#c7c4d9;margin:0 0 18px;min-height:4.5em}
+.panel{padding:35px 0}
+#phase{color:#8de3d6}
+#strike{display:flex;gap:8px}#extra,#go{width:100%;font-weight:600;color:#261c20;background:#ffda96;border:0;padding:14px;margin:15px 0 10px}
+#go:hover{background:#ffebc6}
+.tools button,.switch button{flex:1;font-size:14px}
+.switch button[aria-pressed=true]{color:#98f1e3;background:#70dfcf17;border-color:#70dfcf80}
+.switch{margin-bottom:14px}
+[hidden]{display:none!important}
+#meter{height:70px;display:flex;align-items:flex-end;gap:5px;margin:10px 0 6px}
+#meter i{display:block;flex:1;border-top:2px solid #8ae8d8;background:linear-gradient(#64e9d346,transparent);transition:height .24s;position:relative}
+#meter i em{position:absolute;inset:auto 0 0;border-top:2px solid #ffb689}
+#meter i.hit{background:#a2fce5aa}
+#meter.other i.hit{background:#64e9d32b}#meter.other i.hit em{background:#ffb689bb}
+#matches{color:#ffda96;letter-spacing:0;font-size:13px}
+footer{border-top:1px solid #ffffff21;border-bottom:0;flex-wrap:wrap}
+footer span{display:flex;align-items:center;gap:6px}
+footer i{width:7px;height:7px;border-radius:50%;background:#ffda96}
+footer span:nth-child(2) i{background:transparent;border:1px solid #aaa4bf}
+details{color:#bcb8d1;font-size:14px;max-width:680px;margin-top:8px}
+summary{cursor:pointer;color:#e3deef}
+#status{font-size:12px;color:#bdbace;min-height:1.6em}
+.pulse{animation:pulse 1.9s infinite;transform-box:fill-box;transform-origin:center}
+@keyframes pulse{to{transform:scale(2.1);opacity:0}}
+@media(max-width:680px){main{padding-top:3px}section{display:block}figure{max-width:365px;margin:auto;width:94%}.panel{padding:0 0 18px}h1{margin:4px 0 8px}p{min-height:0;font-size:14px;margin-bottom:10px}#meter{height:45px}header,footer{font-size:10px;padding:9px 0}button{padding:8px 10px}#extra,#go{margin:9px 0}header button{font-size:11px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head>
+<body><main>
+<header><b>✳ &nbsp;Orbitals / Seed Garden</b><button id="sound" aria-pressed="true">Sound on</button></header>
+<section>
+<figure><svg id="art" viewBox="-260 -260 520 520" role="img" aria-label="Seven slots around a spirograph"></svg><button class="slot" id="s22" aria-label="Strike slot 22" hidden></button><button class="slot" id="s23" aria-label="Strike slot 23" hidden></button></figure>
+<div class="panel">
+<div aria-live="polite"><small id="phase"></small><h1>The Hidden Plane</h1><p id="story"></p></div>
+<div class="switch" id="compare" hidden><button id="a">Plane A</button><button id="b">Plane B</button></div>
+<div class="row mono"><span>Eight echoes</span><span id="matches"></span></div>
+<div id="meter" role="img" aria-label="Eight sorted responses"></div>
+<div id="status"></div>
+<div id="strike"><button id="extra" hidden>✦ Strike 22</button><button id="go"></button></div>
+<div class="tools"><button id="replay">↻ Hear again</button><button id="reset">New plane</button></div>
+</div></section>
+<footer><span><i></i> Struck</span><span><i></i> Silent</span><span id="count"></span></footer>
+<details><summary>How can a sound reveal a plane?</summary>
+Seven points can be joined into 30 different Fano planes. Each has seven triples, with each pair of points in exactly one triple. The colored loops trace these triples. The fine background curves are decorative.
+<br><br>With two silent points, swapping them changes the plane but leaves every reading unchanged. The sixth strike breaks this symmetry. Each batch contains one all-positive sum and seven sums that keep one triple positive and reverse the other four signs.
+<br><br>This experiment uses the S–SW gear coefficients for slots 0, 2, 8, 12, 17 and your choice of 22 or 23, reversing SW at 0, 8, 12 and the chosen sixth slot. Sorting the powers and rescaling their range removes order, positive gain and offset. The bars and pitches encode those same eight values. The decoder compares numbers, so you can play without perfect pitch or with sound off. This prototype uses clean readings.</details>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), slots=[0,2,8,12,17,22,23], order=[0,1,2,3,4,6];
+// Signed dot products in units of 10^-18 from the Octagon six-strike score.
+// The constant part and positive factor 2/count cancel under normalization.
+const weights=[12033714624232462,-7921881677243548,9475020203710911,4992693932088059,-5215242741941373,8583138009141983,7137858218364979];
+const deck=new Map();
+function enumerate(p,left){
+ if(left.length){for(const i of left)enumerate([...p,i],left.filter(j=>i!==j));return}
+ const lines=[];
+ for(let i=1;i<8;i++)for(let j=i+1;j<8;j++)if((i^j)>j)
+   lines.push([p[i-1],p[j-1],p[(i^j)-1]].sort().join(''));
+ lines.sort();deck.set(lines.join(),lines)
+}
+enumerate([],slots.map((_,i)=>i));
+const planes=[...deck.values()];
+function responses(lines,n){
+ const x=weights.map((w,i)=>order.slice(0,n).includes(i)?w:0);
+ return ['0123456',...lines].map((t,i)=>({loop:i-1,value:x.reduce((s,w,i)=>s+(t.includes(i)?w:-w),0)})).sort((a,b)=>a.value-b.value)
+}
+function echo(lines,n){
+ const v=responses(lines,n).map(row=>row.value);
+ return v.map(y=>(y-v[0])/(v[7]-v[0]||1))
+}
+const spectra=Array.from({length:7},(_,n)=>planes.map(p=>echo(p,n)));
+function matches(n,id){return planes.map((_,i)=>i).filter(i=>spectra[n][id].every((v,j)=>Math.abs(v-spectra[n][i][j])<1e-9))}
+let target=-1,n=0,pair=[],view=0,playing=false,muted=false,ctx,bus,serial=0;
+const gold='#ffda96',mint='#89eddb',peach='#ffac87',violet='#c5a4ff';
+const pt=(a,r)=>[Math.sin(a)*r,-Math.cos(a)*r].map(x=>+x.toFixed(2)), point=(i,r=181)=>pt(i*2*Math.PI/7,r);
+const line=(d,color,width,opacity)=>'<path d="'+d+'" fill="none" stroke="'+color+'" stroke-width="'+width+'" opacity="'+opacity+'"/>';
+function circle(x,y,r,fill,stroke='none',extra=''){return '<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+fill+'" stroke="'+stroke+'" '+extra+'/>'}
+function draw(flash=-1){
+ let s='<defs><radialGradient id="halo"><stop stop-color="#ffd997" stop-opacity=".55"/><stop offset="1" stop-color="#ffd997" stop-opacity="0"/></radialGradient></defs>';
+ for(let i=0;i<140;i++){let [x,y]=pt(i*2.4,50+185*((i*73)%139)/139);s+=circle(x,y,i%7?.7:1.2,'#e9dbff50')}
+ for(const r of [163,181,199,242])s+=circle(0,0,r,'none','#dedaff26');
+ for(let i=0;i<98;i++)s+=line('M'+pt(i*Math.PI/49,236)+'L'+pt(i*Math.PI/49,i%7?239:245),violet,1,.45);
+ for(let k=0;k<19;k++){
+  let d='';
+  for(let j=0;j<=420;j++){
+    const t=j*Math.PI/210,[x,y]=pt(t,111+k*1.85),[u,v]=pt(-6*t,70-k*1.85);
+    d+=(j?'L':'M')+(x+u).toFixed(1)+','+(y+v).toFixed(1)
+  }
+  s+=line(d,k<9?violet:mint,.85,n>=5?.11:.36)
+ }
+ if(n>=5){
+  const id=pair[view], color=n===6&&id!==target?peach:mint;
+  planes[id].forEach((tr,k)=>{
+    const ids=[...tr].map(Number);let d='M'+point(ids[0]);
+    ids.forEach((i,j)=>{const z=ids[(j+1)%3],angle=(i+((z-i+7)%7)/2)*2*Math.PI/7;
+      d+='Q'+pt(angle,((z-i+7)%7)>3?64:190-k*12)+' '+point(z)});
+    const c=planes[pair[1-view]].includes(tr)?violet:color;
+    s+=line(d,c,8,.045)+line(d,c,1.7,.86)+'<path id="loop'+k+'" fill="none" stroke="'+gold+'" opacity="0" stroke-width="4" d="'+d+'"/>'
+  })
+ }
+ slots.forEach((slot,i)=>{
+  const [x,y]=point(i),[tx,ty]=point(i,219),active=order.slice(0,n).includes(i),next=n===5&&i>=5;
+  if(active)s+=circle(x,y,i===flash?55:31,'url(#halo)');
+  if(next||i===flash)s+=circle(x,y,12,'none',gold,'class="pulse"');
+  s+=circle(x,y,12,'#121226',active||next?gold:'#827d9c')+circle(x,y,active?7:3,active?gold:'#827d9c');
+  s+='<text x="'+tx+'" y="'+(ty+5)+'" fill="'+(active||next?gold:'#b4aec8')+'" text-anchor="middle" font-family="monospace" font-size="15">'+String(slot).padStart(2,'0')+'</text>'
+ });
+ $('art').innerHTML=s;
+ $('art').setAttribute('aria-label','Struck slots '+(order.slice(0,n).map(i=>slots[i]).join(', ')||'none')+(n>=5?'. Triples '+planes[pair[view]].map(t=>[...t].map(i=>slots[i]).join('-')).join(', '):''))
+}
+function render(flash=-1){
+ draw(flash);
+ const id=n<5?target:pair[view];
+ for(const i of [5,6]){
+  const b=$('s'+slots[i]),[x,y]=point(i);
+  b.hidden=n!==5||playing;
+  b.style.left=50+x/5.2+'%';b.style.top=50+y/5.2+'%'
+ }
+ $('phase').textContent=n===6?'03 / Revealed':n===5?'02 / The silent pair':'01 / Listen';
+ $('story').textContent=n===6?'Plane '+(target===pair[0]?'A':'B')+' is the hidden plane. Strike '+slots[order[5]]+' broke the tie. Switch planes to hear where the echoes diverge.':n===5?'A and B swap the two silent points. Switch planes to hear the same echoes, then tap 22 or 23 to break the tie.':"One of 30 planes is hidden in these seven points. Play five strikes and see how many shapes could have made the sound.";
+ $('compare').hidden=n<5;
+ for(let j=0;j<2;j++){$('ab'[j]).setAttribute('aria-pressed',view===j);$('ab'[j]).textContent='Plane '+'AB'[j]+(n===6&&pair[j]===target?' ✓':'')}
+ const m=matches(n,target).length;
+ $('matches').textContent=m+(m===1?' match':' matches');
+ $('count').textContent=n+' / 6 strikes';
+ $('status').textContent=n===6?('Mint · hidden plane   /   Coral · other plane'):n===5?'Same eight powers for both planes':n?'Listening…':'Each bar will show one measured power.';
+ $('extra').hidden=n!==5;$('extra').disabled=playing;
+ $('go').textContent=n===6?'↶ Back to five strikes':n===5?'✦  Strike 23':'▶  Play five strikes';
+ $('meter').classList.toggle('other',n===6&&id!==target);
+ $('meter').innerHTML=spectra[n][target].map((x,j)=>'<i style="height:'+(n?10+88*x:3)+'%">'+(n===6?'<em style="height:'+100*(10+88*spectra[n][pair.find(k=>k!==target)][j])/(10+88*x)+'%"></em>':'')+'</i>').join('');
+ $('replay').disabled=!n||playing;$('go').disabled=playing;
+ $('a').disabled=$('b').disabled=playing
+}
+function stop(){
+ serial++;playing=false;
+ if(bus){bus.gain.setTargetAtTime(0,ctx.currentTime,.012);bus=null}
+}
+function start(){
+ stop();
+ if(window.AudioContext){
+  ctx??=new AudioContext();ctx.resume();bus=ctx.createGain();bus.gain.value=muted?0:.17;bus.connect(ctx.destination)
+ }
+ return serial
+}
+function bell(f,short=false){
+ if(!bus)return;
+ const t=ctx.currentTime,decay=short?.43:1.1;
+ for(const [ratio,volume] of [[1,.65],[2,.15],[3.01,.045]]){
+  const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=f*ratio;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(volume,t+.009);g.gain.exponentialRampToValueAtTime(.0001,t+decay);
+  o.connect(g).connect(bus);o.start(t);o.stop(t+decay+.02)
+ }
+}
+const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+async function listen(token){
+ const id=n<5?target:pair[view],values=spectra[n][id],rows=responses(planes[id],n);
+ for(let j=0;j<8;j++){
+  if(token!==serial)return;
+  const loop=$('loop'+rows[j].loop);
+  if(loop)loop.setAttribute('opacity',1);
+  $('meter').children[j].classList.add('hit');bell(174.61*2**(2*values[j]));
+  await wait(155);
+  if(token!==serial)return;
+  if(loop)loop.setAttribute('opacity',0);
+  $('meter').children[j].classList.remove('hit')
+ }
+}
+async function play(sixth=6){
+ if(playing)return;
+ if(n===5){
+  order[5]=sixth;
+  spectra[6]=planes.map(p=>echo(p,6))
+ }
+ const token=start();
+ if(n===6){n=5;render();return}
+ playing=true;
+ const end=n?6:5;
+ while(n<end){
+  const i=order[n++];if(n===6)view=pair.indexOf(target);
+  render(i);bell(220*2**(i/7),true);
+  await wait(340);if(token!==serial)return
+ }
+ playing=false;render();await listen(token)
+}
+function reset(){
+ stop();const last=target;
+ do{target=Math.floor(Math.random()*30)}while(target===last);
+ pair=matches(5,target);n=0;view=0;render()
+}
+$('go').onclick=()=>play();$('extra').onclick=$('s22').onclick=()=>play(5);$('s23').onclick=()=>play(6);$('reset').onclick=reset;
+function audition(j){const token=start();view=j;render();listen(token)}
+$('a').onclick=()=>audition(0);$('b').onclick=()=>audition(1);
+$('replay').onclick=()=>audition(view);
+$('sound').onclick=()=>{muted=!muted;$('sound').textContent=muted?'Sound off':'Sound on';$('sound').setAttribute('aria-pressed',!muted);if(bus)bus.gain.setTargetAtTime(muted?0:.17,ctx.currentTime,.012)};
+reset()
+</script></body></html>
