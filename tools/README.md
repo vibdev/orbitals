@@ -1,11 +1,11 @@
 # Orbitals dev tools
 
-Tools for recording and measuring the music.
+Tools for recording and measuring the music. Use Node.js 22.12.0 or newer and a local Chrome installation.
 
 ## Listening rig
 
 ```
-cd tools && npm install        # once
+cd tools && npm ci        # once
 node listen.js                 # 45 s of a full six-voice garden, seed 7
 ```
 
